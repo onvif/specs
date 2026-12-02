@@ -571,8 +571,8 @@
           </listitem>
           <listitem>
             <para><code>enums</code>: closed value sets used for categorical fields, such as
-                <code>DigestAlgorithm</code>, <code>SignatureAlgorithm</code> and
-              <code>FeatureOfInterestType</code>. A value set is closed in a stronger sense than it
+                <code>DigestAlgorithm</code> and <code>SignatureAlgorithm</code>. A value set is
+              closed in a stronger sense than it
               may appear: an enumeration reached through <code>imports</code> cannot be extended with
               further permissible values, so a vendor that needs a value the enumeration does not
               provide cannot add one. Where a vocabulary has to stay open to values this
@@ -688,8 +688,7 @@
           </listitem>
           <listitem>
             <para><code>agentic/enums</code>: the enumerations —
-                <code>AgenticEngineState</code>, <code>FeatureOfInterestType</code>,
-                <code>ProcedureType</code>,
+                <code>AgenticEngineState</code>, <code>AccessClass</code>,
                 <code>DigestAlgorithm</code> and <code>SignatureAlgorithm</code>.</para>
           </listitem>
           <listitem>
@@ -709,21 +708,27 @@
           <listitem>
             <para><code>agentic/base</code>: the metadata model proper —
               <code>InformationItem</code>, <code>InformationEnvelope</code>,
-              <code>Observation</code> with <code>ObservationResult</code>,
+              the abstract <code>Observation</code> base,
               <code>Assessment</code> with <code>AssessmentResult</code>,
-              <code>FeatureOfInterest</code> and <code>Procedure</code>,
               <code>ObservationsCollection</code>, <code>Provenance</code>, and
-              <code>Location</code>. <code>Provenance</code> and <code>Location</code> are
-              abstract extension points: a complete payload uses concrete subclasses supplied by
-              an extension module, such as the hackathon module. It is described in
-              <xref linkend="ch_metadata"/>.</para>
+              <code>Location</code>. It is described in <xref linkend="ch_metadata"/>.</para>
+          </listitem>
+          <listitem>
+            <para><code>agentic/sosa</code>: the SOSA observation model —
+              <code>SOSAObservation</code>, <code>SOSAObservationResult</code>,
+              <code>SOSAFeatureOfInterest</code>, <code>SOSAExtendedFeatureOfInterest</code>,
+              <code>SOSAProcedure</code>, <code>SOSAObservableProperty</code>,
+              <code>SOSASensor</code>, and the OWL-Time classes
+              <code>SOSATemporalEntity</code>, <code>SOSAInstant</code> and
+              <code>SOSAInterval</code>. It is described in
+              <xref linkend="sec_sosaobservation"/>.</para>
           </listitem>
           <listitem>
             <para><code>agentic</code>: the Tool-level interface — the abstract bases that a
               Tool's <code>config</code> argument, result and static <code>capabilities</code>
               object specialise, and the classes of the Tools common to every conforming device,
                 <code>get_status</code> and <code>set_event_stream_parameters</code>. There is no
-              function-catalogue class in this module: every other Tool an ONVIF endpoint exposes
+              separate Tool-catalogue class in this module: every other Tool an ONVIF endpoint exposes
               is announced directly by <code>tools/list</code>, as specified in <xref
                 linkend="sec_tool_invocation"/>, and not through a generic wrapper or a separate
               catalogue Tool.</para>
@@ -863,11 +868,11 @@
           <code>InformationEnvelope</code>, which is the outermost object of a payload and has nothing
           enclosing it that could state its class. Every object nested
           inside an item whose place in the containing class is declared in terms of an abstract class
-          shall carry <code>@type</code>, naming the concrete class it instantiates: a production
-          time, a provenance, an observed location, an observation result, an assessment result, a
-          signature, a key descriptor and an extension container are all of that kind. An object whose
-          place is declared in terms of a concrete class, such as a feature of interest or a procedure,
-          shall not carry it.</para>
+          shall carry <code>@type</code>, naming the concrete class it instantiates: an Assessment
+          production time, a provenance, a feature of interest, a procedure, an observation result,
+          an assessment result, a signature, a key descriptor and an extension container are all of
+          that kind. A concrete class whose place in the containing class is declared in terms of a
+          concrete class shall not carry it.</para>
         <para>Outside the information model, the arguments and the results of a Tool follow a
           different rule, because they do not need the one this section has just stated. A Tool
           binds a single <code>config</code> argument, and where applicable a single result and a
@@ -960,14 +965,15 @@
           identifiers, as stated in <xref linkend="sec_object_identifiers"/>. Each resolves against
           the fixed base of the inline context to an absolute IRI, which is the same wherever the
           envelope was obtained. The references that one item makes to another — the
-          <code>supportedBy</code> field of an <code>Assessment</code> or of a derived
-          <code>Observation</code>, the <code>observations</code> field of an
+          <code>supportedBy</code> field of an <code>Assessment</code>, the
+          <code>observations</code> field of an
           <code>ObservationsCollection</code>, the <code>item</code> field of an
           <code>ItemDigest</code> — resolve against the same base, so a JSON-LD processor produces
           them as edges between those nodes without any identifier being minted by the ONVIF
           Client. That list is exhaustive: every other field of an information item that names
-          something else — the <code>result</code>, the <code>featureOfInterest</code>, the
-          <code>procedure</code>, the <code>provenance</code>, the <code>observedSpace</code> —
+          something else — the <code>hasResult</code>, the <code>featureOfInterest</code>, the
+          <code>procedure</code>, the <code>provenance</code>, the optional feature
+          <code>space</code> —
           carries a nested object and not an identifier, and is an ordinary property of the item.
           Any other string value, including one that has the form of a UUID, remains a
           literal.</para>
@@ -1657,9 +1663,9 @@
             are to detect, carried in the <code>classes</code> field of <code>config</code>. A
             category identifier is a third kind of name, distinct from a Tool's <code>name</code>
             and from its canonical URI (see <xref linkend="sec_tool_identity"/>): it does not name
-            an operation, it names a kind of thing the operation looks for, in the same sense that
-              <code>FeatureOfInterestType</code> names a kind of thing an <code>Observation</code>
-            is about (see <xref linkend="sec_feature_of_interest"/>).</para>
+            an operation, it names a kind of thing the operation looks for. A concrete
+            <code>SOSAFeatureOfInterest</code> class, by contrast, describes the kind of entity an
+            observation is about (see <xref linkend="sec_feature_of_interest"/>).</para>
           <para>This specification defines an open vocabulary of category identifiers, on the same
             pattern as <xref linkend="sec_open_vocabulary"/> but adapted to a plain JSON Schema
               <code>enum</code> of strings, since <code>classes</code> is a list of bare tokens and
@@ -2484,11 +2490,11 @@
         </listitem>
         <listitem>
           <para><code>EventOccurrence.timestamp</code> is when the occurrence was emitted for
-            delivery. It is not when the information was produced, which is the
-              <code>productionTime</code> of each item, nor when the observed situation obtained,
-            which is its <code>observedTime</code>. The three may differ by an amount an ONVIF Client
-            cannot bound, and it shall use <code>productionTime</code> and <code>observedTime</code>
-            for any reasoning about the world.</para>
+            delivery. It is not necessarily when an Assessment was produced, which is its
+            <code>productionTime</code>, nor when an observation's result applies, which is its
+            <code>phenomenonTime</code>. An observation's <code>resultTime</code> records when it was
+            completed. These times may differ, and an ONVIF Client shall use the time defined for the
+            particular information item when reasoning about the world.</para>
         </listitem>
         <listitem>
           <para><code>EventOccurrence.cursor</code> is a position in a subscription. It is not part of
@@ -2623,54 +2629,18 @@
 
     <section xml:id="sec_open_vocabulary">
       <title>Open vocabularies</title>
-      <para>Several fields of this model name a kind of thing rather than measure it: what an
-        observation is about, or the method by which it was produced. Such a field has two
-        requirements that pull against each other. A common         vocabulary is needed, or two ONVIF endpoints report the same kind of thing under names an
-        ONVIF Client cannot relate; and the
-        vocabulary cannot be closed, because no list agreed at the time of writing exhausts what a
-        device may come to report.</para>
-      <para>An enumeration alone satisfies the first requirement and not the second: an enumeration
-        reached through <code>imports</code> cannot be extended by a vendor, as stated in <xref
-          linkend="sec_vendor_class_extensions"/>. This specification therefore does not use a bare
-        enumeration for such a field. It uses a class carrying two fields, of which exactly one shall
-        be present:</para>
-      <itemizedlist>
-        <listitem>
-          <para><code>onvif</code> — the value drawn from the enumeration of this specification. An
-            ONVIF endpoint shall use this field wherever a value of the enumeration applies.</para>
-        </listitem>
-        <listitem>
-          <para><code>custom</code> — a value of the vendor's own, for a thing the enumeration does
-            not name. It shall be an absolute URI in a namespace the vendor controls, in the same
-            sense as the <code>vendor_namespace</code> of a <code>VendorExtension</code> (see <xref
-              linkend="sec_vendor_field_extensions"/>).</para>
-        </listitem>
-      </itemizedlist>
-      <para>A <code>custom</code> value is a URI and not a bare token, and the scheme that opens it
-        is what identifies the namespace the value belongs to: it tells an ONVIF Client that the
-        value is a vendor's own and under which naming authority it is to be resolved. Where the
-        scheme is a generic one, such as <code>https</code>, the authority that follows it
-        participates in identifying the namespace as well, and it is then the registered domain of
-        the vendor that makes the namespace its own. What follows is the vendor's own name for the
-        thing within that namespace; it is opaque to this specification, and only the vendor owning
-        the namespace assigns meaning to it. A value shall not contain whitespace.</para>
-      <para>Carrying the two cases in two distinct fields, rather than in one field holding either
-        form, is what makes the arrangement usable. An ONVIF Client that receives a value it does not
-        implement can always tell which of the two situations it is in — a value of this
-        specification it does not support, or a vendor value it does not know — and can act
-        accordingly without guessing. An ONVIF endpoint can name things of its own with no risk that a
-        future value of this specification will take the same name, since the two namespaces never
-        meet.</para>
-      <para>An ONVIF Client shall reject a value that carries both fields or neither. An ONVIF endpoint
-        shall not coin a <code>custom</code> value for a thing the enumeration already names: doing so
-        defeats the purpose of having a common vocabulary, because an ONVIF Client cannot know that
-        the two denote the same kind of thing.</para>
-      <para>The classes defined by this specification on this pattern are
-        <code>FeatureOfInterest</code> (see <xref linkend="sec_feature_of_interest"/>) and
-        <code>Procedure</code> (see <xref linkend="sec_procedure"/>). Neither is specialised by
-        subclassing: the vocabulary of each grows through a new value of its enumeration in a future
-        revision of this specification, or through a <code>custom</code> value, and never through a
-        subclass.</para>
+      <para>The SOSA model keeps the identity of an observed entity, a procedure, a property and a
+        sensor in distinct typed classes. The bundle declares abstract bases for these classes and
+        vendors define concrete subclasses in their own modules. An instance states its concrete
+        class in <code>@type</code>; an optional <code>id</code> identifies the individual where the
+        class permits one. This avoids closed value lists and lets an ONVIF Client distinguish a
+        class it does not recognise from an identifier it cannot resolve.</para>
+      <para><code>SOSAFeatureOfInterest</code>, <code>SOSAProcedure</code>,
+        <code>SOSAObservableProperty</code> and <code>SOSASensor</code> are not themselves
+        instantiable. A module that populates the corresponding field shall define or import at
+        least one concrete subclass. Spatial detail belongs to the optional <code>space</code> field
+        of a <code>SOSAExtendedFeatureOfInterest</code>, not to a field on
+        <code>SOSAObservation</code>.</para>
     </section>
 
     <section xml:id="sec_information_item">
@@ -2678,17 +2648,16 @@
       <para><code>InformationItem</code> is the abstract base container for any single unit of
         information exchanged in the metadata model. It is intentionally generic so that different
         semantic categories can reuse the same trust and context fields. In this specification,
-        <code>InformationItem</code> is specialised by <code>Observation</code>, which measures the
-        physical world, by <code>Assessment</code>, which interprets what has been measured, and by
+        <code>InformationItem</code> is specialised by the abstract <code>Observation</code> base,
+        by <code>Assessment</code>, which interprets information items, and by
         <code>ObservationsCollection</code>, which groups observations for reference.</para>
-      <para>Each <code>InformationItem</code> carries the following fields: an <code>id</code>
-        uniquely identifying the item, as specified in <xref linkend="sec_object_identifiers"/>; a
-        mandatory <code>confidence</code> value expressing the confidence level of the contained
-        information, whose range is <code>Likelihood</code> and which therefore lies between 0.0 and
-        1.0 inclusive; a mandatory <code>productionTime</code> field giving the time at which the
-        information was produced, as specified in <xref linkend="sec_timing"/>; and a
-        <code>provenance</code> field describing the origin or producer of the
-        information.</para>
+      <para>Each <code>InformationItem</code> carries an <code>id</code> uniquely identifying the
+        item, as specified in <xref linkend="sec_object_identifiers"/>; a mandatory
+        <code>confidence</code> value between 0.0 and 1.0 inclusive; and a mandatory
+        <code>provenance</code> field describing the origin or producer. An
+        <code>Assessment</code> additionally carries <code>productionTime</code>. A
+        <code>SOSAObservation</code> instead uses <code>phenomenonTime</code> and
+        <code>resultTime</code> to distinguish when its result applies from when it was completed.</para>
       <para>An <code>InformationItem</code> does not carry a signature of its own. Integrity,
         authenticity, and non-repudiation are provided at envelope level, as specified in <xref
           linkend="sec_information_envelope"/>: an item that requires such protection shall be
@@ -2740,167 +2709,78 @@
 
     <section xml:id="sec_observation">
       <title>Observation</title>
-      <para><code>Observation</code> is an abstract <code>InformationItem</code> that captures the
-        output of any generic sensor. Whether the source is a physical device such as a camera, a radar
-        or a thermometer, a person, or a virtual source such as a database, the observation packages
-        that output into a standardised format for consumption by downstream systems. The class is
-        abstract: an observation on the wire is always an instance of a concrete subclass, introduced
-        either by a future revision of this specification or by a vendor extension.</para>
-      <para>Beyond the fields it inherits from <code>InformationItem</code>, an
-        <code>Observation</code> carries what the observation found, the entity it is about and the
-        method that produced it, two optional context fields describing the situation observed rather
-        than the act of observing it, and an optional list of the observations it was computed
-        from:</para>
-      <itemizedlist>
-        <listitem>
-          <para><code>result</code> — what the observation found, as specified in <xref
-            linkend="sec_observation_result"/>. The field is declared by the abstract class and given
-            its type by each concrete subclass.</para>
-        </listitem>
-        <listitem>
-          <para><code>featureOfInterest</code> — the entity the observation is about, as specified in
-            <xref linkend="sec_feature_of_interest"/>.</para>
-        </listitem>
-        <listitem>
-          <para><code>procedure</code> — the method by which the observation was produced, as
-            specified in <xref linkend="sec_procedure"/>.</para>
-        </listitem>
-        <listitem>
-          <para><code>observedTime</code> — the time to which the observation refers, as specified in
-            <xref linkend="sec_timing"/>. It is distinct from <code>productionTime</code>, which is
-            when the item was produced: a plate read from a recording refers to the moment of the
-            recording, not to the moment of the reading.</para>
-        </listitem>
-        <listitem>
-          <para><code>observedSpace</code> — the place to which the observation refers, as specified in
-            <xref linkend="sec_location"/>.</para>
-        </listitem>
-        <listitem>
-          <para><code>supportedBy</code> — the identifiers of the observations this observation was
-            computed from, as specified in <xref linkend="sec_derived_observation"/>. The field is
-            omitted, or carries an empty list, for an observation that a sensor produced
-            directly.</para>
-        </listitem>
-      </itemizedlist>
-      <para>An <code>Observation</code> states what a sensor produced. It is never revised: where an
-        ONVIF endpoint later has better information about the same subject, it emits a further
-        observation and, where it can, an <code>Assessment</code> relating the two, as described in
-        <xref linkend="sec_assessment"/>. An ONVIF Client shall not expect an
-        observation it has received to be superseded in place.</para>
-      <para>A concrete observation class defined for one kind of entity and one method shall fix the
-        value of <code>featureOfInterest</code> and of <code>procedure</code> in its own definition,
-        rather than leave the choice to the ONVIF endpoint producing the item. An information item of
-        such a class that reports a different value is invalid, and an ONVIF Client may rely on the
-        value from the class of the item alone, without reading the field. A class that is not
-        defined for one kind of entity, or that admits more than one method, leaves the fields to the
-        producer and an ONVIF Client shall then read them.</para>
-      <para>Fixing a value does not introduce a subclass of <code>FeatureOfInterest</code> or of
-        <code>Procedure</code>: neither is specialised by subclassing, as stated in <xref
-        linkend="sec_open_vocabulary"/>. What varies
-        between two observation classes is which value of the vocabulary applies, which is a property
-        of the observing class and not a new kind of feature of interest or of procedure.</para>
+      <para><code>Observation</code> is the abstract base class for a unit of information about
+        something observed. It adds no fields to <code>InformationItem</code> and does not prescribe
+        the model used to express an observation.</para>
+      <para>An observation reports what its producer observed and is never revised in place. Where
+        an endpoint later has better information about the same subject, it emits a further item and,
+        where applicable, an <code>Assessment</code> relating the items. An ONVIF Client shall not
+        expect an observation it has received to be superseded in place.</para>
+    </section>
+
+    <section xml:id="sec_sosaobservation">
+      <title>SOSAObservation</title>
+      <para><code>SOSAObservation</code> is the concrete SOSA model built on the abstract
+        <code>Observation</code> base. Its class URI is
+        <code>http://www.w3.org/ns/sosa/Observation</code>. A more specific class may specialise it
+        and constrain its result or other fields.</para>
+      <para>The mandatory <code>hasResult</code> field contains a concrete subclass of
+        <code>SOSAObservationResult</code>. The optional <code>featureOfInterest</code> and
+        <code>procedure</code> fields identify the entity and method through concrete subclasses of
+        <code>SOSAFeatureOfInterest</code> and <code>SOSAProcedure</code>. Their JSON property names
+        map to <code>sosa:hasFeatureOfInterest</code> and <code>sosa:usedProcedure</code>
+        respectively. <code>observedProperty</code> and <code>madeBySensor</code> identify the
+        property observed and the sensor, when supplied.</para>
+      <para><code>phenomenonTime</code> carries an inline or UUID-referenced OWL-Time instant or
+        interval describing when the result applies. <code>resultTime</code> is the instant when the
+        observation was completed. These times are distinct and neither is an
+        <code>InformationItem</code> production time. The observation does not carry
+        <code>observedSpace</code> or <code>supportedBy</code>; spatial context belongs to the
+        optional <code>space</code> of a <code>SOSAExtendedFeatureOfInterest</code>.</para>
 
       <section xml:id="sec_observation_result">
-        <title>ObservationResult</title>
-        <para><code>ObservationResult</code> is the abstract container for what an observation of the
-          physical world found: the measured quantity itself, as opposed to the circumstances of the
-          measurement, which the observation carries in <code>observedTime</code>,
-          <code>observedSpace</code>, <code>productionTime</code> and <code>provenance</code>.</para>
-        <para>The class is abstract because there is nothing a generic result can state. What a result
-          contains depends entirely on what was observed — a plate reading, a vehicle classification, a
-          speed — so each concrete <code>Observation</code> is paired with a concrete subclass of
-          <code>ObservationResult</code> describing its own kind of result. The pairing is one to one:
-          a result class belongs to the observation class that declares it, and is not shared between
-          observation classes that happen to measure something similar. A concrete observation class
-          shall declare the result class that belongs to it.</para>
-        <para>The result is nested inside the observation and is not referenced by identifier. It is
-          not an information item of its own: it has no <code>id</code>, no
-          <code>productionTime</code> and no <code>provenance</code>, it cannot be cited in
-          <code>supportedBy</code>, and it is meaningless apart from the observation that produced
-          it.</para>
-        <para>Because a concrete observation class names exactly one result class, an ONVIF Client
-          knows what the result contains from the class of the observation alone, and does not have to
-          inspect the nested object to find out which shape it has.</para>
+        <title>SOSAObservationResult</title>
+        <para><code>SOSAObservationResult</code> is an abstract container for what the observation
+          found. A concrete subclass describes the measured quantity, such as a plate reading, a
+          vehicle classification or a speed. A specialised observation may constrain
+          <code>hasResult</code> to its corresponding result class; otherwise the result object's
+          <code>@type</code> identifies its shape.</para>
+        <para>The result is nested and has no independent identifier or provenance. It is meaningful
+          only as the result of the observation that contains it.</para>
       </section>
 
       <section xml:id="sec_feature_of_interest">
-        <title>FeatureOfInterest</title>
-        <para><code>FeatureOfInterest</code> names the kind of real-world entity an observation is
-          about, as opposed to what was found about it, which is the <code>result</code>. It is the
-          type of the optional <code>featureOfInterest</code> field of an
-          <code>Observation</code>.</para>
-        <para>The class follows the open vocabulary pattern of <xref
-          linkend="sec_open_vocabulary"/>: it carries an <code>onvif</code> field drawn from the
-          <code>FeatureOfInterestType</code> enumeration and a <code>custom</code> field holding a
-          vendor URI, of which exactly one shall be present.</para>
-        <para>The entity named here is the subject of this observation and of no other. Where two
-          observations are about the same physical entity, the claim that they are is an
-          <code>Assessment</code> and not a consequence of their carrying the same feature of
-          interest: two observations of a vehicle name the same kind of entity whether or not the
-          vehicle is the same one.</para>
+        <title>SOSAFeatureOfInterest</title>
+        <para><code>SOSAFeatureOfInterest</code> represents the real-world entity whose property is
+          observed. It is abstract: a module that supplies <code>featureOfInterest</code> shall define
+          or import a concrete subclass. The optional UUID <code>id</code> identifies the individual;
+          without it, the entity is anonymous.</para>
+        <para><code>SOSAExtendedFeatureOfInterest</code> is an abstract subclass that adds optional
+          <code>space</code>, whose value is a concrete <code>Location</code>. A feature's class
+          identifies its kind; its <code>space</code> describes where it is.</para>
       </section>
 
       <section xml:id="sec_procedure">
-        <title>Procedure</title>
-        <para><code>Procedure</code> names the method by which an observation was produced: what
-          turned the physical world into the result, as opposed to the entity observed or to what was
-          found about it. It is the type of the optional <code>procedure</code> field of an
-          <code>Observation</code>.</para>
-        <para>The class follows the same open vocabulary pattern, with an <code>onvif</code> field
-          drawn from the <code>ProcedureType</code> enumeration and a <code>custom</code> field
-          holding a vendor URI, of which exactly one shall be present.</para>
-        <para>Naming a procedure is not describing it. The field states which method was used, and
-          neither how that method works nor with what parameters it was configured. Where an ONVIF
-          Client needs to know which component performed the method, that is the
-          <code>provenance</code> of the item (see <xref linkend="sec_provenance"/>); where it needs
-          the configuration, that is obtained through the function that produced the observation, or
-          through a vendor extension.</para>
+        <title>SOSAProcedure</title>
+        <para><code>SOSAProcedure</code> represents the method by which an observation was produced.
+          It is abstract: a module that supplies <code>procedure</code> shall define or import a
+          concrete subclass. Its optional UUID <code>id</code> identifies a reusable procedure.</para>
+      </section>
+
+      <section xml:id="sec_observable_property">
+        <title>SOSAObservableProperty</title>
+        <para><code>SOSAObservableProperty</code> is the abstract base for a property of the feature
+          of interest that an observation estimates or calculates. A module that supplies
+          <code>observedProperty</code> shall define or import a concrete subclass.</para>
       </section>
 
       <section xml:id="sec_derived_observation">
         <title>Direct and derived observations</title>
-        <para>An observation is either direct or derived. A direct observation is what a sensor
-          produced by looking at the physical world, and cites nothing: its <code>supportedBy</code>
-          field is omitted, or is an empty list, and the two forms mean the same thing. A derived
-          observation is computed from other observations, which it lists in
-          <code>supportedBy</code>.</para>
-        <para>A speed is the plain example. Given two observations of the same subject, each carrying
-          an <code>observedTime</code> and an <code>observedSpace</code>, a speed is obtained by
-          dividing the distance between the two places by the interval between the two instants. The
-          result is a measurement of the physical world in the same sense as the two it was computed
-          from, expressed in the units it would have had if an instrument had measured it directly.
-          An ONVIF endpoint that reports it emits a further <code>Observation</code> whose
-          <code>supportedBy</code> lists the two, and not a separate kind of item.</para>
-        <para>What a derived observation adds is arithmetic, and nothing else. The computation
-          introduces no criterion that the cited measurements do not already contain, which is
-          precisely what distinguishes a derived <code>Observation</code> from an
-          <code>Assessment</code>: both cite other information items, but an assessment applies a
-          criterion external to the measurement — a provision of law, a rule on the admissibility or
-          the sufficiency of evidence, an operational policy — and its result cannot be reached from
-          the cited data by computation alone, as described in <xref linkend="sec_assessment"/>. The
-          same items can feed both. An average speed of 82 km/h over a measured stretch is an
-          <code>Observation</code> derived from positions and times; the statement that this speed
-          exceeds the limit in force at that place is an <code>Assessment</code>, because the limit
-          comes from outside the measurement.</para>
-        <para>Each identifier in <code>supportedBy</code> shall resolve either to an
-          <code>Observation</code> or to an <code>ObservationsCollection</code>, whose members are
-          then taken in its place, as described in <xref linkend="sec_observations_collection"/>. No
-          other kind of information item may be cited: a measurement is not computed from an
-          interpretation. The sanity checks of <xref linkend="sec_support_graph_sanity_checks"/> apply
-          to these references as they do to those of an assessment, and in particular a derived
-          observation shall be more recent in <code>productionTime</code> than every observation it
-          cites, the graph shall remain acyclic, and every chain shall terminate in direct
-          observations.</para>
-        <para>A derived observation normally omits <code>procedure</code>. The method that applies to
-          it is the arithmetic stated by its <code>supportedBy</code> field, and there is nothing
-          further to name; the field is used only where the derivation is itself a named method of this
-          specification or of the vendor.</para>
-        <para>The confidence of a derived observation is its own, by the general rule of
-          <xref linkend="sec_information_item"/>: an ONVIF endpoint shall assign it on the merits of
-          the derivation, and an ONVIF Client shall not compute it from, nor propagate it to, the
-          observations cited. A speed computed from two well-founded positions may still deserve
-          little confidence, because the two observations may not be of the same physical
-          subject.</para>
+        <para>An observation may report a measurement made directly or a quantity computed from
+          measurements, such as a speed computed from positions and times. The SOSA observation
+          model does not provide a <code>supportedBy</code> field for recording source observations.
+          An <code>Assessment</code> instead cites the information items to which its external
+          criterion applies, as described in <xref linkend="sec_assessment"/>.</para>
       </section>
     </section>
 
@@ -2950,10 +2830,9 @@
         supporting items, not copies of them. An assessment therefore states which items it relies
         on without reproducing their content. This keeps an assessment small regardless of how much
         evidence supports it, allows several assessments to cite the same item without duplicating
-        it, and ensures that an item covered by a signature is digested exactly once. Unlike the
-        <code>supportedBy</code> of an observation, which admits only observations and collections of
-        observations, the field admits any <code>InformationItem</code>, because a criterion can bear
-        on an earlier interpretation as much as on a measurement.</para>
+        it, and ensures that an item covered by a signature is digested exactly once. The field
+        admits any <code>InformationItem</code>, because a criterion can bear on an earlier
+        interpretation as much as on a measurement.</para>
       <para>The <code>result</code> field holds the judgement reached, nested inside the assessment
         and described in <xref linkend="sec_assessment_result"/>. The two fields divide the item
         cleanly: <code>supportedBy</code> says what was judged, and <code>result</code> says what the
@@ -2970,7 +2849,7 @@
           assessment carries in <code>supportedBy</code>, or to the circumstances of the
           interpretation, which it carries in <code>productionTime</code> and
           <code>provenance</code>.</para>
-        <para>The class is abstract for the same reason <code>ObservationResult</code> is, described in
+        <para>The class is abstract for the same reason <code>SOSAObservationResult</code> is, described in
           <xref linkend="sec_observation_result"/>: there is nothing a generic judgement can state.
           What a result contains depends entirely on the criterion applied — a speed compared against
           a limit, a presence compared against an authorisation — so each concrete
@@ -2998,43 +2877,38 @@
     <section xml:id="sec_support_graph_sanity_checks">
       <title>Support graph sanity checks</title>
       <para>To achieve robust and reliable parsers, the following sanity checks are required for
-        every item that cites other items. They apply to an <code>Assessment</code> and, with the
-        additional restriction on what may be cited stated in
-        <xref linkend="sec_derived_observation"/>, to a derived <code>Observation</code>, through
-        their <code>supportedBy</code> field, and to an <code>ObservationsCollection</code> through
-        its <code>observations</code> field; the item that carries the field is called the citing
-        item below, and the field itself the citing field:</para>
+        every item that cites other items. They apply to an <code>Assessment</code> through its
+        <code>supportedBy</code> field and to an <code>ObservationsCollection</code> through its
+        <code>observations</code> field; the item that carries the field is called the citing item
+        below, and the field itself the citing field:</para>
       <orderedlist>
         <listitem>
           <para>Every identifier listed in the citing field shall resolve to an
-            <code>InformationItem</code> the ONVIF Client has already received.</para>
+                <code>InformationItem</code> the ONVIF Client has already received.</para>
         </listitem>
         <listitem>
           <para>The class of the item an identifier resolves to, read from the <code>@type</code>
-            that item carries, shall be one the citing field admits: the
-            <code>supportedBy</code> of an <code>Observation</code> admits an
-            <code>Observation</code> or an <code>ObservationsCollection</code>, as stated in
-            <xref linkend="sec_derived_observation"/>; the <code>observations</code> of an
-            <code>ObservationsCollection</code> admits an <code>Observation</code>, as stated in
-            <xref linkend="sec_observations_collection"/>; and the <code>supportedBy</code> of an
+            that item carries, shall be one the citing field admits: the <code>observations</code>
+            of an <code>ObservationsCollection</code> admits an <code>Observation</code>, as stated
+            in <xref linkend="sec_observations_collection"/>; the <code>supportedBy</code> of an
             <code>Assessment</code> admits any <code>InformationItem</code>. This check is
             referential and not structural, and is therefore not performed by the compiled schema:
             the citing field carries the identifier of an item and not the item itself, as
             <xref linkend="sec_compilation_to_json_schema"/> explains.</para>
         </listitem>
         <listitem>
-          <para>The <code>productionTime</code> of the citing item shall be more recent than the
-            <code>productionTime</code> of every supporting item.</para>
+          <para>The graph formed by taking information items as nodes and the
+            <code>supportedBy</code> and <code>observations</code> references as edges shall be
+            directed and acyclic.</para>
         </listitem>
         <listitem>
-          <para>The graph formed by taking information items as nodes and
-            <code>supportedBy</code> references as edges shall be directed and acyclic. An
-            <code>ObservationsCollection</code> cited in that field is a node of this graph like any
-            other, and its <code>observations</code> field forms edges of the same kind.</para>
+          <para>When an <code>Assessment</code> cites another <code>Assessment</code>, its
+            <code>productionTime</code> shall be more recent than that of the cited assessment.</para>
         </listitem>
         <listitem>
-          <para>By traversing that graph, each citing item shall be traceable back to one or more
-            direct observations, which are the only items of the model that cite nothing.</para>
+          <para>Each citation chain shall terminate in one or more <code>Observation</code> items.
+            An <code>ObservationsCollection</code> reaches its members through its
+            <code>observations</code> field.</para>
         </listitem>
       </orderedlist>
       <para>An ONVIF Client that receives an item citing an identifier it cannot resolve
@@ -3091,15 +2965,17 @@
           <title>Canonicalisation</title>
           <para>A signature is computed over octets, whereas the unit being protected here is a
             JSON object. A deterministic serialisation is therefore required, so that the device
-            and the client hash exactly the same byte sequence. An ONVIF endpoint shall use the JSON
-            Canonicalization Scheme defined in RFC 8785.</para>
-          <para>RFC 8785 is used in preference to a canonicalisation defined over an expanded RDF
+            and the client hash exactly the same byte sequence. An ONVIF endpoint shall use the
+            canonicalization scheme named by <code>canonicalizationAlgorithm</code>. The value
+            <code>JCS_RFC8785</code> selects the JSON Canonicalization Scheme defined in RFC 8785.</para>
+          <para>The <code>JCS_RFC8785</code> scheme is used in preference to a canonicalisation
+            defined over an expanded RDF
             graph, which is what a proof format based on RDF would require, because it operates on
             plain JSON: it requires neither JSON-LD expansion, nor context dereferencing, nor RDF
             processing. This
             keeps the profile implementable on a constrained device, consistently with the design
             intent of the ONVIF Media Signing Specification.</para>
-          <para>It also keeps a signed envelope verifiable in isolation. A proof computed over an
+          <para>This choice also keeps a signed envelope verifiable in isolation. A proof computed over an
             expanded RDF graph can only be checked by a verifier that can still resolve the JSON-LD
             context that was in force when the proof was made, which may be years later and on a
             machine with no access to the originating device. Canonicalising the JSON as received
@@ -3116,13 +2992,15 @@
         <section xml:id="sec_signing_steps">
           <title>Signing procedure</title>
           <para>Let <code>H</code> denote the hash function selected by <code>digestAlgorithm</code>
-            and <code>JCS(x)</code> the canonical serialisation of the object <code>x</code>
-            according to <xref linkend="sec_canonicalisation"/>. An ONVIF endpoint shall produce an
+            and <code>C(x)</code> the canonical serialisation of the object <code>x</code> using the
+            scheme selected by <code>canonicalizationAlgorithm</code>. For
+            <code>JCS_RFC8785</code>, <code>C(x)</code> is the JSON Canonicalization Scheme defined
+            in <xref linkend="sec_canonicalisation"/>. An ONVIF endpoint shall produce an
             <code>OnvifSignature</code> as follows.</para>
           <orderedlist>
             <listitem>
               <para>For every enclosed item <code>item_i</code>, compute
-                <code>d_i = H(JCS(item_i))</code>.</para>
+                <code>d_i = H(C(item_i))</code>.</para>
             </listitem>
             <listitem>
               <para>Emit one <code>ItemDigest</code> per item, carrying the item identifier and
@@ -3134,11 +3012,12 @@
             <listitem>
               <para>Build the <emphasis>signature configuration</emphasis>: the
                 <code>OnvifSignature</code> object with the <code>envelopeDigest</code> and
-                <code>signatureValue</code> fields removed. It comprises the two algorithm fields,
-                <code>created</code>, and <code>key</code>.</para>
+                <code>signatureValue</code> fields removed. It comprises
+                <code>canonicalizationAlgorithm</code>, <code>digestAlgorithm</code>,
+                <code>signatureAlgorithm</code>, <code>created</code>, and <code>key</code>.</para>
             </listitem>
             <listitem>
-              <para>Compute <code>envelopeDigest = H( JCS(signatureConfiguration) || d_1 || … ||
+              <para>Compute <code>envelopeDigest = H( C(signatureConfiguration) || d_1 || … ||
                   d_n )</code>, where <code>||</code> denotes concatenation and each
                 <code>d_i</code> is contributed as its <emphasis>raw octets</emphasis>, not as its
                 base64 text. This mirrors the ONVIF Media Signing Specification, which concatenates
@@ -3152,10 +3031,12 @@
           </orderedlist>
           <para>The signature configuration is included in the digest deliberately. Were the digest
             computed over the item digests alone, the algorithm fields would lie outside the
-            signature, and an attacker could rewrite them to name a weaker algorithm while leaving
+            signature, and an attacker could rewrite them to name a weaker digest or signature
+            algorithm while leaving
             the signature formally verifiable. The ONVIF Media Signing Specification avoids this by
             placing the cryptographic information inside the signed document; the step above
-            reproduces that property. Including <code>key</code> likewise prevents a signature from
+            reproduces that property. Including the canonicalization scheme prevents the signed bytes
+            from being reinterpreted under a different scheme. Including <code>key</code> likewise prevents a signature from
             being re-attributed to a different key, and including <code>created</code> binds the
             declared signing time.</para>
           <para>Every step operates on the JSON of the envelope as transmitted. No step operates on
@@ -3176,7 +3057,7 @@
                 the envelope shall be treated as unauthentic.</para>
             </listitem>
             <listitem>
-              <para>After the signature verifies, recompute <code>H(JCS(item_i))</code> for every
+              <para>After the signature verifies, recompute <code>H(C(item_i))</code> for every
                 enclosed item and compare it with the corresponding <code>ItemDigest</code>. The
                 verifier shall also confirm the one-to-one correspondence and ordering required by
                 <xref linkend="sec_information_envelope"/>. A digest mismatch, a missing digest,
@@ -3212,7 +3093,8 @@
           </itemizedlist>
           <para>The digest algorithm is not repeated in each entry: it is declared once, in the
             <code>digestAlgorithm</code> field of the signature, and applies to every entry of the
-            list.</para>
+            list. The canonicalization scheme is likewise selected once in the signature and
+            applies to every item and to the signature configuration.</para>
         </section>
 
         <section xml:id="sec_signing_key">
@@ -3276,6 +3158,10 @@
           <para><code>OnvifSignature</code> carries the following fields:</para>
           <itemizedlist>
             <listitem>
+              <para><emphasis>canonicalizationAlgorithm</emphasis> (mandatory) — the scheme used to
+                canonicalize each item and the signature configuration before hashing.</para>
+            </listitem>
+            <listitem>
               <para><emphasis>digestAlgorithm</emphasis> (mandatory) — the hash algorithm used both
                 for the per-item digests and for the envelope digest.</para>
             </listitem>
@@ -3303,10 +3189,11 @@
                 <code>envelopeDigest</code>, encoded in base64.</para>
             </listitem>
           </itemizedlist>
-          <para>Both algorithm fields name their algorithm by a symbolic value whose formal meaning
-            is the corresponding object identifier, so that an algorithm is designated here by the
-            same identifier the ONVIF Media Signing Specification uses. The permitted values remain
-            those of the ONVIF Security Baseline Specification.</para>
+          <para>The digest and signature algorithms use symbolic values whose formal meanings are
+            their object identifiers, as in the ONVIF Media Signing Specification; their permitted
+            values remain those of the ONVIF Security Baseline Specification. The canonicalization
+            algorithm is identified by its named scheme; the value <code>JCS_RFC8785</code> denotes
+            RFC 8785.</para>
           <para>Information identifying the product and the vendor is not repeated in the
             signature. In the ONVIF Media Signing Specification such data is carried in a dedicated
             field because the video stream has no other place for it; in this model it is already
@@ -3420,10 +3307,10 @@
 
     <section xml:id="sec_location">
       <title>Location</title>
-      <para><code>Location</code> is an abstract class that represents the spatial context of an
-        observation. It is the type of the optional <code>observedSpace</code> field of
-        <code>Observation</code>; when present it shall be an instance of a concrete
-        subclass.</para>
+      <para><code>Location</code> is an abstract class that represents the spatial context of a
+        feature of interest. It is the type of the optional <code>space</code> field of
+        <code>SOSAExtendedFeatureOfInterest</code>; when present it shall be an instance of a
+        concrete subclass.</para>
       <para>The class is abstract because a place can be given in two irreducibly different ways.
         It can be given by the function it serves — an ambulance drop-off, a loading bay, a
         pedestrian crossing — which is a name assigned when the site is commissioned and which says
@@ -3432,7 +3319,8 @@
         Neither form can be derived from the other, and a class that tried to carry both would leave
         an ONVIF Client unable to tell which of the two it had actually been given.</para>
       <para>Concrete forms are introduced by a future revision of this specification or by a vendor
-        extension, and either form may be added without any change to <code>Observation</code>. An
+        extension, and either form may be added without any change to
+        <code>SOSAObservation</code>. An
         ONVIF Client shall therefore select its handling from the concrete type of the received
         object, and shall not assume that a location it receives is given in the form it
         expects.</para>
@@ -3440,23 +3328,16 @@
 
     <section xml:id="sec_timing">
       <title>Time</title>
-      <para><code>Time</code> is an abstract class that provides an authoritative time reference
-        for an information item, independent of the device system clock. Different kinds of
-        information
-        require different temporal representations — an instant for a discrete event, a span for a
-        condition that holds over a period — and for this reason the class is abstract and shall be
-        specialised by one of the concrete subclasses defined below.</para>
-      <para><code>Time</code> is the type of two fields. Every <code>InformationItem</code>
-        carries a mandatory <code>productionTime</code>, the time at which the item itself was
-        produced. An <code>Observation</code> additionally carries an optional
-        <code>observedTime</code>, the temporal context of what was observed. The two are not
-        necessarily equal: an observation produced at one instant may describe a phenomenon that
-        occurred, or persisted, at another.</para>
-      <para>Both fields accept any concrete subclass of <code>Time</code>. An ONVIF Client shall
-        therefore determine the temporal representation from the instance it receives rather than
-        assume a single form. Like the other abstract classes in this chapter, <code>Time</code>
-        carries an optional vendor extension point (see <xref
-          linkend="sec_vendor_extensions"/>).</para>
+      <para><code>Time</code> is an abstract class that describes the production time of an
+        <code>Assessment</code>, independent of the device system clock. It is the type of the
+        Assessment's mandatory <code>productionTime</code> field. SOSA observations use
+        <code>phenomenonTime</code> and <code>resultTime</code> instead, as described in
+        <xref linkend="sec_sosaobservation"/>.</para>
+      <para><code>Time</code> admits different temporal representations — an instant or an
+        interval — and is specialised by one of the concrete subclasses defined below. An ONVIF
+        Client shall determine the representation from the received instance rather than assume a
+        single form. Like the other abstract classes in this chapter, <code>Time</code> carries an
+        optional vendor extension point (see <xref linkend="sec_vendor_extensions"/>).</para>
 
       <section xml:id="sec_iso8601_timestamp">
         <title>ISO8601Timestamp</title>
@@ -3505,8 +3386,9 @@
       <para><code>Provenance</code> is an abstract class that identifies the originator of an
         information item. It is the type of the mandatory <code>provenance</code> field of
         <code>InformationItem</code>, so every item states who is asserting it. Where
-        <code>Time</code> answers when the information was produced and <code>Location</code> where
-        the observed phenomenon was, <code>Provenance</code> answers who says so.</para>
+        <code>Time</code> answers when an assessment was produced and <code>Location</code>
+        provides spatial context for a feature of interest; <code>Provenance</code> answers who
+        says so.</para>
       <para>The class is abstract because producers of different natures are described by different
         attributes, and shall be specialised by a concrete subclass. A subclass is expected for each
         nature of producer an implementation needs to name, in particular one for a device or one of
@@ -3631,22 +3513,11 @@ default_range: string</programlisting>
 
   <appendix xml:id="app_example_call_sequence">
     <title>Example Call Sequence (informative)</title>
-    <para><emphasis role="bold">Editorial note — the event-delivery examples in this annex are out
-        of date and shall be rewritten before release. The payloads below instantiate classes that
-        no longer exist in the ONVIF Agentic Schema Bundle, and they would be rejected by the
-        schema as it stands.</emphasis></para>
-    <para>The classes concerned are <code>VehicleObservation</code>,
-      <code>LicensePlateObservation</code>, <code>FunctionalLocation</code>,
-      <code>VehicleReidentification</code> and <code>acme:ThermalObservation</code>; one
-      <code>signatureValue</code> is also abbreviated with an ellipsis, which the
-      <code>Base64Binary</code> type does not admit. The examples also retain the obsolete string
-        <code>@context</code> and unqualified type names. This affects the event-delivery sections
-      from <xref linkend="sec_annex_metadata_stream"/> onward; the Tool discovery and invocation
-      sections that precede them already reflect the direct-Tool, Tasks-based model of <xref
-        linkend="sec_tool_invocation"/>, and only the metadata carried inside the event payloads
-      has to be brought back into line with the bundle. <xref linkend="app_hackathon_wire_format"/>
-      shows payloads that do validate against the current schema and is the model to follow for
-      that rewrite.</para>
+    <para>The event-delivery examples use the abstract <code>Observation</code> base through
+      concrete SOSA observations and example-specific subclasses of the SOSA result, feature of
+      interest and procedure classes. They illustrate the metadata carried by events; the
+      corresponding Tool discovery and Tasks lifecycle are shown in the sections that precede
+      them.</para>
     <para>This annex is informative and provides an example end-to-end sequence with sample
       values.</para>
 
@@ -3765,7 +3636,7 @@ default_range: string</programlisting>
       <para><emphasis>Response (Device to Client):</emphasis> The ONVIF endpoint returns available
         resources. Resources with <code>mimeType: application/linkml+yaml</code> are the schema
         files to be retrieved in <xref linkend="sec_annex_schema_retrieval"/>. The device serves the
-        six modules of the ONVIF Agentic Schema Bundle described in
+        seven modules of the ONVIF Agentic Schema Bundle described in
         <xref linkend="sec_onvif_common_type_library"/>.</para>
       <programlisting>{
   "jsonrpc": "2.0",
@@ -3796,6 +3667,11 @@ default_range: string</programlisting>
       {
         "uri": "linkml://192.0.2.10/agentic/base",
         "name": "ONVIF Agentic Metadata Model",
+        "mimeType": "application/linkml+yaml"
+      },
+      {
+        "uri": "linkml://192.0.2.10/agentic/sosa",
+        "name": "ONVIF Agentic SOSA Observation Model",
         "mimeType": "application/linkml+yaml"
       },
       {
@@ -3832,7 +3708,7 @@ default_range: string</programlisting>
 }</programlisting>
       <para><emphasis>Response (Device to Client):</emphasis> The ONVIF endpoint returns the
         LinkML schema as a YAML string in the <code>text</code> field. The ONVIF Client
-        registers this schema in its validator. The request is repeated for each of the six modules
+        registers this schema in its validator. The request is repeated for each of the seven modules
         listed in <xref linkend="sec_annex_schema_inventory"/>, since a module is only interpretable
         together with the modules it imports.</para>
       <programlisting>{
@@ -3847,7 +3723,7 @@ default_range: string</programlisting>
     }]
   }
 }</programlisting>
-      <para>Having loaded the six modules, the ONVIF Client holds the whole vocabulary the device
+      <para>Having loaded the seven modules, the ONVIF Client holds the whole vocabulary the device
         will use in its payloads, and can derive from them both the JSON Schema it validates against
         and, if it performs JSON-LD processing, the context described in
         <xref linkend="sec_context_and_type_annotations"/>. No further schema retrieval is needed
@@ -4130,14 +4006,39 @@ default_range: string</programlisting>
   "data": {
     "@context": {
       "@version": 1.1,
+      "@base": "https://www.onvif.org/ver10/agentic/id/",
       "@vocab": "https://www.onvif.org/ver10/agentic/linkml/",
       "onvif": {
         "@id": "https://www.onvif.org/ver10/agentic/linkml/",
         "@prefix": true
       },
+      "sosa": {"@id": "http://www.w3.org/ns/sosa/", "@prefix": true},
+      "time": {"@id": "http://www.w3.org/2006/time#", "@prefix": true},
+      "id": {"@id": "@id", "@protected": true},
+      "supportedBy": {"@id": "onvif:supportedBy", "@type": "@id", "@protected": true},
+      "observations": {"@id": "onvif:observations", "@type": "@id", "@protected": true},
+      "item": {"@id": "onvif:item", "@type": "@id", "@protected": true},
       "vendor": {
         "@id": "https://vendor.example/agentic/example/linkml/",
         "@prefix": true
+      },
+      "vendor:MotionDetectionObservation": {
+        "@id": "vendor:MotionDetectionObservation",
+        "@context": {
+          "hasResult": "sosa:hasResult",
+          "featureOfInterest": "sosa:hasFeatureOfInterest",
+          "procedure": "sosa:usedProcedure",
+          "phenomenonTime": "sosa:phenomenonTime",
+          "resultTime": "sosa:resultTime"
+        }
+      },
+      "vendor:PersonFeatureOfInterest": {
+        "@id": "vendor:PersonFeatureOfInterest",
+        "@context": {"kind": "vendor:kind"}
+      },
+      "vendor:AnalyticsProcedure": {
+        "@id": "vendor:AnalyticsProcedure",
+        "@context": {"method": "vendor:method"}
       },
       "vendor:Camera": {
         "@id": "vendor:Camera",
@@ -4151,6 +4052,10 @@ default_range: string</programlisting>
       "vendor:MotionDetectionResult": {
         "@id": "vendor:MotionDetectionResult",
         "@context": { "detectedClass": "vendor:detectedClass" }
+      },
+      "time:Instant": {
+        "@id": "time:Instant",
+        "@context": {"timestamp": "time:inXSDDateTimeStamp"}
       }
     },
     "@type": "InformationEnvelope",
@@ -4160,21 +4065,24 @@ default_range: string</programlisting>
         "@type": "vendor:MotionDetectionObservation",
         "id": "c3a9f210-8b4e-4d7c-9a15-6e2f1b8d4c93",
         "confidence": 0.92,
-        "productionTime": {
-          "@type": "ISO8601Timestamp",
-          "timestamp": "2026-08-04T13:05:03.050Z"
-        },
-        "observedTime": {
-          "@type": "ISO8601Timestamp",
-          "timestamp": "2026-08-04T13:05:03.000Z"
-        },
         "provenance": {
           "@type": "vendor:Camera",
           "entity": { "token": "VideoSource_1" }
         },
-        "featureOfInterest": { "onvif": "Person" },
-        "procedure": { "onvif": "Analytics" },
-        "result": {
+        "featureOfInterest": {
+          "@type": "vendor:PersonFeatureOfInterest",
+          "kind": "Person"
+        },
+        "procedure": {
+          "@type": "vendor:AnalyticsProcedure",
+          "method": "Analytics"
+        },
+        "phenomenonTime": {
+          "@type": "time:Instant",
+          "timestamp": "2026-08-04T13:05:03.000Z"
+        },
+        "resultTime": "2026-08-04T13:05:03.050Z",
+        "hasResult": {
           "@type": "vendor:MotionDetectionResult",
           "detectedClass": "human"
         }
@@ -4185,13 +4093,11 @@ default_range: string</programlisting>
   "_meta": {"io.modelcontextprotocol/subscriptionId": 30}
 }}</programlisting>
       <para><code>detectedClass: "human"</code> echoes the Tool category that
-          <code>config.classes</code> selected, but it is not the same vocabulary as
-          <code>featureOfInterest.onvif: "Person"</code>: the former is a category identifier of
-        <xref linkend="sec_detection_class_vocabulary"/>, naming what the Tool was asked to look
-        for; the latter is a value of <code>FeatureOfInterestType</code>, naming what this
-        particular observation turned out to be about. The two vocabularies are related in intent
-        and distinct in definition, and an ONVIF Client shall not assume one can be derived from
-        the other in general.</para>
+      <code>config.classes</code> selected, but it is not the same as the concrete
+      <code>featureOfInterest</code> class: the former names what the Tool was asked to look for,
+      while the latter identifies what this particular observation is about. The two are related
+      in intent and distinct in definition, and an ONVIF Client shall not assume one can be
+      derived from the other in general.</para>
       <para><emphasis>Request (Client to Device):</emphasis> The ONVIF Client polls the task to
         confirm it is still active, declaring Tasks support again: the capability declared on the
         call that created the task does not carry over to this request.</para>
@@ -4415,7 +4321,7 @@ default_range: string</programlisting>
     "events": [
       {
         "name": "VehicleObservation",
-        "canonicalUri": "https://www.onvif.org/ver10/agentic/linkml/VehicleObservation",
+        "canonicalUri": "https://vendor.example/agentic/example/linkml/VehicleObservation",
         "description": "Emitted when the vehicle detection function observes a vehicle",
         "delivery": ["push", "poll", "webhook"],
         "inputSchema": {
@@ -4432,8 +4338,8 @@ default_range: string</programlisting>
         }
       },
       {
-        "name": "VehicleReidentification",
-        "canonicalUri": "https://www.onvif.org/ver10/agentic/linkml/VehicleReidentification",
+        "name": "VehicleReidentificationAssessment",
+        "canonicalUri": "https://vendor.example/agentic/example/linkml/VehicleReidentificationAssessment",
         "description": "Emitted when two vehicle observations are found to be of the same vehicle",
         "delivery": ["push", "poll", "webhook"],
         "inputSchema": {
@@ -4487,7 +4393,7 @@ Authorization: Bearer &lt;ES256 JWT&gt;
   "id": 31,
   "method": "events/stream",
   "params": {
-    "name": "VehicleReidentification",
+    "name": "VehicleReidentificationAssessment",
     "arguments": {},
     "cursor": null,
     "maxAgeMs": 300000
@@ -4517,34 +4423,82 @@ data:   "eventId": "evt_veh_0001",
 data:   "name": "VehicleObservation",
 data:   "timestamp": "2026-08-04T13:05:00.120Z",
 data:   "data": {
-data:     "@context": "https://www.onvif.org/ver10/agentic/linkml/",
+data:     "@context": {
+data:       "@version": 1.1,
+data:       "@base": "https://www.onvif.org/ver10/agentic/id/",
+data:       "@vocab": "https://www.onvif.org/ver10/agentic/linkml/",
+data:       "onvif": {"@id": "https://www.onvif.org/ver10/agentic/linkml/", "@prefix": true},
+data:       "sosa": {"@id": "http://www.w3.org/ns/sosa/", "@prefix": true},
+data:       "time": {"@id": "http://www.w3.org/2006/time#", "@prefix": true},
+data:       "vendor": {"@id": "https://vendor.example/agentic/example/linkml/", "@prefix": true},
+data:       "id": {"@id": "@id", "@protected": true},
+data:       "supportedBy": {"@id": "onvif:supportedBy", "@type": "@id", "@protected": true},
+data:       "observations": {"@id": "onvif:observations", "@type": "@id", "@protected": true},
+data:       "item": {"@id": "onvif:item", "@type": "@id", "@protected": true},
+data:       "vendor:VehicleObservation": {
+data:         "@id": "vendor:VehicleObservation",
+data:         "@context": {
+data:           "hasResult": "sosa:hasResult",
+data:           "featureOfInterest": "sosa:hasFeatureOfInterest",
+data:           "procedure": "sosa:usedProcedure",
+data:           "phenomenonTime": "sosa:phenomenonTime",
+data:           "resultTime": "sosa:resultTime"
+data:         }
+data:       },
+data:       "vendor:VehicleFeatureOfInterest": {
+data:         "@id": "vendor:VehicleFeatureOfInterest",
+data:         "@context": {"space": "onvif:space"}
+data:       },
+data:       "vendor:FunctionalLocation": {
+data:         "@id": "vendor:FunctionalLocation",
+data:         "@context": {"name": "vendor:name", "token": "vendor:token"}
+data:       },
+data:       "vendor:VehicleDetectionResult": {
+data:         "@id": "vendor:VehicleDetectionResult",
+data:         "@context": {"vehicleType": "vendor:vehicleType", "use": "vendor:use"}
+data:       },
+data:       "vendor:CameraProvenance": {
+data:         "@id": "vendor:CameraProvenance",
+data:         "@context": {
+data:           "entity": {"@id": "vendor:entity", "@context": {"token": "vendor:token"}},
+data:           "publicKeys": "vendor:publicKeys"
+data:         }
+data:       },
+data:       "time:Instant": {
+data:         "@id": "time:Instant",
+data:         "@context": {"timestamp": "time:inXSDDateTimeStamp"}
+data:       }
+data:     },
 data:     "@type": "InformationEnvelope",
 data:     "id": "0a7e1c34-9f2b-4d61-8c05-3ab7e6d91f42",
 data:     "items": [
 data:       {
-data:         "@type": "VehicleObservation",
+data:         "@type": "vendor:VehicleObservation",
 data:         "id": "2c9f4b18-7d3e-4a52-9e61-0b8c5f2a1d76",
 data:         "confidence": 0.62,
-data:         "productionTime": {
-data:           "@type": "ISO8601Timestamp",
-data:           "timestamp": "2026-08-04T13:05:00.120Z"
-data:         },
-data:         "observedTime": {
-data:           "@type": "ISO8601Timestamp",
+data:         "phenomenonTime": {
+data:           "@type": "time:Instant",
 data:           "timestamp": "2026-08-04T13:05:00.000Z"
 data:         },
-data:         "observedSpace": {
-data:           "@type": "FunctionalLocation",
-data:           "name": "Main Gate",
-data:           "token": "Area_MainGate"
-data:         },
+data:         "resultTime": "2026-08-04T13:05:00.120Z",
 data:         "provenance": {
-data:           "@type": "ONVIFDevice",
+data:           "@type": "vendor:CameraProvenance",
 data:           "entity": { "token": "VideoSource_1" },
 data:           "publicKeys": [ { "keyId": "metadata-signing-1" } ]
 data:         },
-data:         "type": "Unknown",
-data:         "use": "Unknown"
+data:         "featureOfInterest": {
+data:           "@type": "vendor:VehicleFeatureOfInterest",
+data:           "space": {
+data:             "@type": "vendor:FunctionalLocation",
+data:             "name": "Main Gate",
+data:             "token": "Area_MainGate"
+data:           }
+data:         },
+data:         "hasResult": {
+data:           "@type": "vendor:VehicleDetectionResult",
+data:           "vehicleType": "Unknown",
+data:           "use": "Unknown"
+data:         }
 data:       }
 data:     ]
 data:   },
@@ -4560,37 +4514,103 @@ data:   "eventId": "evt_veh_0002",
 data:   "name": "VehicleObservation",
 data:   "timestamp": "2026-08-04T13:05:04.310Z",
 data:   "data": {
-data:     "@context": "https://www.onvif.org/ver10/agentic/linkml/",
+data:     "@context": {
+data:       "@version": 1.1,
+data:       "@base": "https://www.onvif.org/ver10/agentic/id/",
+data:       "@vocab": "https://www.onvif.org/ver10/agentic/linkml/",
+data:       "onvif": {"@id": "https://www.onvif.org/ver10/agentic/linkml/", "@prefix": true},
+data:       "sosa": {"@id": "http://www.w3.org/ns/sosa/", "@prefix": true},
+data:       "time": {"@id": "http://www.w3.org/2006/time#", "@prefix": true},
+data:       "vendor": {"@id": "https://vendor.example/agentic/example/linkml/", "@prefix": true},
+data:       "id": {"@id": "@id", "@protected": true},
+data:       "supportedBy": {"@id": "onvif:supportedBy", "@type": "@id", "@protected": true},
+data:       "observations": {"@id": "onvif:observations", "@type": "@id", "@protected": true},
+data:       "item": {"@id": "onvif:item", "@type": "@id", "@protected": true},
+data:       "vendor:VehicleObservation": {
+data:         "@id": "vendor:VehicleObservation",
+data:         "@context": {
+data:           "hasResult": "sosa:hasResult",
+data:           "featureOfInterest": "sosa:hasFeatureOfInterest",
+data:           "procedure": "sosa:usedProcedure",
+data:           "phenomenonTime": "sosa:phenomenonTime",
+data:           "resultTime": "sosa:resultTime"
+data:         }
+data:       },
+data:       "vendor:VehicleFeatureOfInterest": {
+data:         "@id": "vendor:VehicleFeatureOfInterest",
+data:         "@context": {"space": "onvif:space"}
+data:       },
+data:       "vendor:FunctionalLocation": {
+data:         "@id": "vendor:FunctionalLocation",
+data:         "@context": {"name": "vendor:name", "token": "vendor:token"}
+data:       },
+data:       "vendor:VehicleDetectionResult": {
+data:         "@id": "vendor:VehicleDetectionResult",
+data:         "@context": {"vehicleType": "vendor:vehicleType", "use": "vendor:use"}
+data:       },
+data:       "vendor:CameraProvenance": {
+data:         "@id": "vendor:CameraProvenance",
+data:         "@context": {
+data:           "entity": {"@id": "vendor:entity", "@context": {"token": "vendor:token"}},
+data:           "publicKeys": "vendor:publicKeys"
+data:         }
+data:       },
+data:       "vendor:AnalyticsProvenance": {
+data:         "@id": "vendor:AnalyticsProvenance",
+data:         "@context": {
+data:           "token": "vendor:token",
+data:           "algorithm": "vendor:algorithm",
+data:           "version": "vendor:version",
+data:           "entity": {"@id": "vendor:entity", "@context": {"token": "vendor:token"}},
+data:           "publicKeys": "vendor:publicKeys"
+data:         }
+data:       },
+data:       "vendor:VehicleReidentificationAssessment": {
+data:         "@id": "vendor:VehicleReidentificationAssessment",
+data:         "@context": {"result": "onvif:result"}
+data:       },
+data:       "vendor:VehicleReidentificationResult": {
+data:         "@id": "vendor:VehicleReidentificationResult",
+data:         "@context": {"vehicleId": "vendor:vehicleId"}
+data:       },
+data:       "time:Instant": {
+data:         "@id": "time:Instant",
+data:         "@context": {"timestamp": "time:inXSDDateTimeStamp"}
+data:       }
+data:     },
 data:     "@type": "InformationEnvelope",
 data:     "id": "5d3b8e07-1a4c-4f92-b6d8-7e2019c4a3f5",
 data:     "items": [
 data:       {
-data:         "@type": "VehicleObservation",
+data:         "@type": "vendor:VehicleObservation",
 data:         "id": "6b1e0d92-4c73-4a18-8f5d-2e9a7c04b3e1",
 data:         "confidence": 0.94,
-data:         "productionTime": {
-data:           "@type": "ISO8601Timestamp",
-data:           "timestamp": "2026-08-04T13:05:04.090Z"
-data:         },
-data:         "observedTime": {
-data:           "@type": "ISO8601Timestamp",
+data:         "phenomenonTime": {
+data:           "@type": "time:Instant",
 data:           "timestamp": "2026-08-04T13:05:04.000Z"
 data:         },
-data:         "observedSpace": {
-data:           "@type": "FunctionalLocation",
-data:           "name": "Ambulance Drop-off",
-data:           "token": "Area_AmbulanceDropoff"
-data:         },
+data:         "resultTime": "2026-08-04T13:05:04.090Z",
 data:         "provenance": {
-data:           "@type": "ONVIFDevice",
+data:           "@type": "vendor:CameraProvenance",
 data:           "entity": { "token": "VideoSource_1" },
 data:           "publicKeys": [ { "keyId": "metadata-signing-1" } ]
 data:         },
-data:         "type": "Van",
-data:         "use": "Ambulance"
+data:         "featureOfInterest": {
+data:           "@type": "vendor:VehicleFeatureOfInterest",
+data:           "space": {
+data:             "@type": "vendor:FunctionalLocation",
+data:             "name": "Ambulance Drop-off",
+data:             "token": "Area_AmbulanceDropoff"
+data:           }
+data:         },
+data:         "hasResult": {
+data:           "@type": "vendor:VehicleDetectionResult",
+data:           "vehicleType": "Van",
+data:           "use": "Ambulance"
+data:         }
 data:       },
 data:       {
-data:         "@type": "VehicleReidentification",
+data:         "@type": "vendor:VehicleReidentificationAssessment",
 data:         "id": "9f4c2a61-08d5-4e37-b19c-6a3f7d21e480",
 data:         "confidence": 0.88,
 data:         "productionTime": {
@@ -4598,7 +4618,7 @@ data:           "@type": "ISO8601Timestamp",
 data:           "timestamp": "2026-08-04T13:05:04.310Z"
 data:         },
 data:         "provenance": {
-data:           "@type": "AnalyticsModule",
+data:           "@type": "vendor:AnalyticsProvenance",
 data:           "token": "ReID_1",
 data:           "algorithm": "vehicle-reidentification",
 data:           "version": "4.2.0",
@@ -4609,8 +4629,10 @@ data:         "supportedBy": [
 data:           "2c9f4b18-7d3e-4a52-9e61-0b8c5f2a1d76",
 data:           "6b1e0d92-4c73-4a18-8f5d-2e9a7c04b3e1"
 data:         ],
-data:         "vehicleId": "c4d81f36-2b90-4e57-a8c1-5f7042e9b613",
-data:         "authoritativeObservation": "6b1e0d92-4c73-4a18-8f5d-2e9a7c04b3e1"
+data:         "result": {
+data:           "@type": "vendor:VehicleReidentificationResult",
+data:           "vehicleId": "c4d81f36-2b90-4e57-a8c1-5f7042e9b613"
+data:         }
 data:       }
 data:     ]
 data:   },
@@ -4622,26 +4644,11 @@ data: {"jsonrpc":"2.0","method":"notifications/events/heartbeat","params":{
 data:   "cursor": "historyId_10070",
 data:   "_meta": {"io.modelcontextprotocol/subscriptionId": 30}
 data: }}</programlisting>
-      <para>This envelope satisfies both subscriptions, because it contains an item of each
-        subscribed class. The ONVIF endpoint therefore delivers it on subscription 31 as well, as a
-        separate occurrence with its own <code>eventId</code>. The <code>data</code> field is
-        abridged below: it carries the envelope shown above, byte for byte, and only its identifier
-        is repeated here so that the two deliveries can be seen to refer to one envelope.</para>
-      <programlisting>data: {"jsonrpc":"2.0","method":"notifications/events/event","params":{
-data:   "eventId": "evt_reid_0001",
-data:   "name": "VehicleReidentification",
-data:   "timestamp": "2026-08-04T13:05:04.310Z",
-data:   "data": {
-data:     "@type": "InformationEnvelope",
-data:     "id": "5d3b8e07-1a4c-4f92-b6d8-7e2019c4a3f5",
-data:     "items": []
-data:   },
-data:   "cursor": "historyId_10061",
-data:   "_meta": {"io.modelcontextprotocol/subscriptionId": 31}
-data: }}</programlisting>
-      <para>The empty <code>items</code> list above is an artefact of the abridgement and never
-        appears on the wire: <code>items</code> is mandatory and carries at least one item, and here
-        it carries the two items delivered on subscription 30.</para>
+      <para>This envelope satisfies both subscriptions, because it contains a
+        <code>VehicleObservation</code> item and a <code>VehicleReidentificationAssessment</code>
+        item. The ONVIF endpoint therefore delivers it on subscription 31 as well, as a separate
+        occurrence with its own <code>eventId</code>. The second delivery carries the same complete
+        envelope; it does not change or abbreviate its payload.</para>
       <para>The ONVIF Client now holds the same two items twice, under two different
         <code>eventId</code> values. It deduplicates on the item identifiers
         <code>6b1e0d92-…</code> and <code>9f4c2a61-…</code>, not on <code>eventId</code>, which is
@@ -4650,13 +4657,13 @@ data: }}</programlisting>
       <para>The correspondences between the MCP occurrence and the ONVIF envelope are worth reading
         off this example, since the two levels are easy to confuse (see
         <xref linkend="sec_event_payload_structure"/>). The <code>name</code>
-        <code>VehicleObservation</code> and the <code>@type</code> of the item happen to be the same
-        string, but they are different fields serving different purposes: the first says which
-        subscription this delivery belongs to, the second says what the item is. The
+        <code>VehicleObservation</code> selects an event type, while the item's <code>@type</code>
+        is <code>vendor:VehicleObservation</code>; the former identifies the subscription, the
+        latter identifies the concrete SOSA observation class. The
         <code>eventId</code> <code>evt_veh_0002</code> is not the identifier of the envelope
         <code>5d3b8e07-…</code>, nor of any item in it. The <code>timestamp</code>
         <code>13:05:04.310Z</code> is when the device dispatched the occurrence, and is not the
-        <code>productionTime</code> of either item, still less the <code>observedTime</code> of
+        observation's <code>resultTime</code>, still less its <code>phenomenonTime</code> of
         <code>13:05:04.000Z</code>. And <code>cursor</code> is a position in the subscription, not a
         fact about the world: it is the one field an ONVIF Client persists and sends back, and it
         carries no evidential weight.</para>
@@ -4686,30 +4693,25 @@ data: }}</programlisting>
           following what each of the three items claims.</para>
         <para>At 13:05:00 the device saw something at the main gate. It was confident enough that a
           vehicle was there to report it — a confidence of 0.62 — but it could determine neither the
-          type of the vehicle nor the use it was being put to. Both fields carry
-          <code>Unknown</code>. This is not a defect of the report: <code>type</code> is a mandatory
-          slot, and <code>Unknown</code> is what allows the device to state a detection it is sure of
-          without inventing a classification it is not. Had the device not classified vehicle use at
-          all, the <code>use</code> field would have been absent rather than
-          <code>Unknown</code>; here it is present and <code>Unknown</code>, which says something
-          more specific — the device does classify use, and it tried, and it failed. An ONVIF Client
-          can tell those two situations apart, and they call for different responses.</para>
+          type of the vehicle nor its use. The example-specific result includes
+          <code>vehicleType: "Unknown"</code> and <code>use: "Unknown"</code>; these are vendor
+          result fields, not fields of the abstract <code>Observation</code> or
+          <code>SOSAObservation</code> classes.</para>
         <para>At 13:05:04 the same device, on the same channel, saw a vehicle at the ambulance
           drop-off and this time classified it: a <code>Van</code> in <code>Ambulance</code> use, at
           a confidence of 0.94. Nothing in this second observation refers to the first. It is an
           independent report of what the sensor saw at a different place and a different time, and it
           would be exactly the same report if the first observation had never been made.</para>
         <para>The link between the two is the third item, and it is a different kind of claim
-          altogether. <code>VehicleReidentification</code> is an <code>Assessment</code>: it states
+          altogether. <code>VehicleReidentificationAssessment</code> is an
+          <code>Assessment</code>: it states
           that observations <code>2c9f4b18-…</code> and <code>6b1e0d92-…</code> are of the same
           physical vehicle. It lists both in <code>supportedBy</code>, which is why that field
           requires at least two entries — a single observation cannot be re-identified. It assigns
           the vehicle a stable identifier, <code>vehicleId</code>
           <code>c4d81f36-…</code>, which designates the physical vehicle and not any information
           item, and which a later re-identification of the same vehicle will reuse, so that an ONVIF
-          Client can accumulate what is known about one vehicle over time. And it nominates
-          <code>6b1e0d92-…</code> as the <code>authoritativeObservation</code>, telling the client
-          which of the two classifications to prefer.</para>
+          Client can accumulate what is known about one vehicle over time.</para>
         <para>What the assessment does <emphasis>not</emphasis> do is modify either observation.
           The item <code>2c9f4b18-…</code> still says <code>Unknown</code>, still at a confidence of
           0.62, and it will say so for as long as it is retained. Nothing is retracted, nothing is
@@ -4720,8 +4722,8 @@ data: }}</programlisting>
           recorded at the time of an incident reads afterwards exactly as it read then. What changes
           is not the record but what can be concluded from it, and conclusions are separate items
           with their own identity.</para>
-        <para>The provenances make the distinction visible. Both observations are provenanced to an
-          <code>ONVIFDevice</code> naming the video source that produced them. The assessment is
+        <para>The provenances make the distinction visible. Both observations are provenanced to a
+          <code>CameraProvenance</code> naming the video source that produced them. The assessment is
           provenanced to an <code>AnalyticsModule</code> — token <code>ReID_1</code>, algorithm
           <code>vehicle-reidentification</code>, version <code>4.2.0</code> — because an algorithm,
           not a sensor, produced it. The two items travel in the same envelope and leave the device
@@ -4731,9 +4733,9 @@ data: }}</programlisting>
           and not from an earlier one. That decision is only available to a client if the items say
           who made them, which is why <code>provenance</code> is mandatory and why the two
           concrete provenance classes are distinct.</para>
-        <para>Confidence follows the same rule. The assessment is at 0.88 while the observation it
-          nominates as authoritative is at 0.94, and this ordering is the expected one: the
-          algorithm is at least as uncertain as its evidence, since it may have matched the wrong
+        <para>Confidence follows the same rule. The assessment is at 0.88 while its supporting
+          observations are at 0.62 and 0.94. The algorithm is at least as uncertain as its evidence,
+          since it may have matched the wrong
           vehicle even where each individual observation was sound. An ONVIF Client shall not
           propagate the confidence of an observation to an assessment that cites it, in either
           direction.</para>
@@ -4785,52 +4787,16 @@ data: }}</programlisting>
           callback URL, signed per Standard Webhooks and identifying the subscription. The
           occurrence is the same object that the stream carried, and the payload is the same
           <code>InformationEnvelope</code>; only the framing differs.</para>
+        <para>The HTTP request headers are shown below; its body is the complete
+          <code>EventOccurrence</code> and SOSA <code>InformationEnvelope</code> shown in the first
+          stream event above, unchanged.</para>
         <programlisting>POST /hooks/onvif-vehicle HTTP/1.1
 Host: client.example.com
 Content-Type: application/json
 webhook-id: msg_2f6b1a9d
 webhook-timestamp: 1754312700
 webhook-signature: v1,K5r2m9QvC1nF8pXeVYtR3zJdL6oW0uAqBs4h7g==
-X-MCP-Subscription-Id: sub_9f2a1c7e0b4d3f6a
-
-{
-  "eventId": "evt_veh_0001",
-  "name": "VehicleObservation",
-  "timestamp": "2026-08-04T13:05:00.120Z",
-  "data": {
-    "@context": "https://www.onvif.org/ver10/agentic/linkml/",
-    "@type": "InformationEnvelope",
-    "id": "0a7e1c34-9f2b-4d61-8c05-3ab7e6d91f42",
-    "items": [
-      {
-        "@type": "VehicleObservation",
-        "id": "2c9f4b18-7d3e-4a52-9e61-0b8c5f2a1d76",
-        "confidence": 0.62,
-        "productionTime": {
-          "@type": "ISO8601Timestamp",
-          "timestamp": "2026-08-04T13:05:00.120Z"
-        },
-        "observedTime": {
-          "@type": "ISO8601Timestamp",
-          "timestamp": "2026-08-04T13:05:00.000Z"
-        },
-        "observedSpace": {
-          "@type": "FunctionalLocation",
-          "name": "Main Gate",
-          "token": "Area_MainGate"
-        },
-        "provenance": {
-          "@type": "ONVIFDevice",
-          "entity": { "token": "VideoSource_1" },
-          "publicKeys": [ { "keyId": "metadata-signing-1" } ]
-        },
-        "type": "Unknown",
-        "use": "Unknown"
-      }
-    ]
-  },
-  "cursor": "historyId_10042"
-}</programlisting>
+X-MCP-Subscription-Id: sub_9f2a1c7e0b4d3f6a</programlisting>
         <para>The webhook signature attests the transport: it tells the callback endpoint that this
           HTTP request came from the party holding the subscription secret. It says nothing about the
           items inside, and it does not survive the request — once the body has been read, the
@@ -4875,20 +4841,83 @@ X-MCP-Subscription-Id: sub_9f2a1c7e0b4d3f6a
         per-item digests, since provenance is part of the content of an item. Neither can be
         substituted without invalidating something.</para>
       <programlisting>{
-  "@context": "https://www.onvif.org/ver10/agentic/linkml/",
+  "@context": {
+    "@version": 1.1,
+    "@base": "https://www.onvif.org/ver10/agentic/id/",
+    "@vocab": "https://www.onvif.org/ver10/agentic/linkml/",
+    "onvif": {"@id": "https://www.onvif.org/ver10/agentic/linkml/", "@prefix": true},
+    "sosa": {"@id": "http://www.w3.org/ns/sosa/", "@prefix": true},
+    "time": {"@id": "http://www.w3.org/2006/time#", "@prefix": true},
+    "vendor": {"@id": "https://vendor.example/agentic/example/linkml/", "@prefix": true},
+    "id": {"@id": "@id", "@protected": true},
+    "supportedBy": {"@id": "onvif:supportedBy", "@type": "@id", "@protected": true},
+    "observations": {"@id": "onvif:observations", "@type": "@id", "@protected": true},
+    "item": {"@id": "onvif:item", "@type": "@id", "@protected": true},
+    "vendor:VehicleObservation": {
+      "@id": "vendor:VehicleObservation",
+      "@context": {
+        "hasResult": "sosa:hasResult",
+        "featureOfInterest": "sosa:hasFeatureOfInterest",
+        "procedure": "sosa:usedProcedure",
+        "phenomenonTime": "sosa:phenomenonTime",
+        "resultTime": "sosa:resultTime"
+      }
+    },
+    "vendor:LicensePlateObservation": {
+      "@id": "vendor:LicensePlateObservation",
+      "@context": {
+        "hasResult": "sosa:hasResult",
+        "featureOfInterest": "sosa:hasFeatureOfInterest",
+        "procedure": "sosa:usedProcedure",
+        "phenomenonTime": "sosa:phenomenonTime",
+        "resultTime": "sosa:resultTime"
+      }
+    },
+    "vendor:VehicleFeatureOfInterest": {"@id": "vendor:VehicleFeatureOfInterest"},
+    "vendor:PlateFeatureOfInterest": {"@id": "vendor:PlateFeatureOfInterest"},
+    "vendor:DetectionProcedure": {"@id": "vendor:DetectionProcedure"},
+    "vendor:VehicleResult": {
+      "@id": "vendor:VehicleResult",
+      "@context": {"vehicleType": "vendor:vehicleType"}
+    },
+    "vendor:LicensePlateResult": {
+      "@id": "vendor:LicensePlateResult",
+      "@context": {
+        "plateNumber": "vendor:plateNumber",
+        "countryCode": "vendor:countryCode"
+      }
+    },
+    "vendor:CameraProvenance": {
+      "@id": "vendor:CameraProvenance",
+      "@context": {
+        "manufacturer": "vendor:manufacturer",
+        "model": "vendor:model",
+        "firmwareVersion": "vendor:firmwareVersion",
+        "serialNumber": "vendor:serialNumber",
+        "hardwareId": "vendor:hardwareId",
+        "entity": {"@id": "vendor:entity", "@context": {"token": "vendor:token"}},
+        "publicKeys": "vendor:publicKeys"
+      }
+    },
+    "time:Instant": {
+      "@id": "time:Instant",
+      "@context": {"timestamp": "time:inXSDDateTimeStamp"}
+    }
+  },
   "@type": "InformationEnvelope",
   "id": "1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed",
   "items": [
     {
-      "@type": "VehicleObservation",
+      "@type": "vendor:VehicleObservation",
       "id": "9c1f0a7e-3d52-4c8a-8f0b-2e6d1a4c7b93",
       "confidence": 0.91,
-      "productionTime": {
-        "@type": "ISO8601Timestamp",
-        "timestamp": "2026-08-04T13:05:00.120Z"
+      "phenomenonTime": {
+        "@type": "time:Instant",
+        "timestamp": "2026-08-04T13:05:00.000Z"
       },
+      "resultTime": "2026-08-04T13:05:00.120Z",
       "provenance": {
-        "@type": "ONVIFDevice",
+        "@type": "vendor:CameraProvenance",
         "manufacturer": "ACME Corporation",
         "model": "AC-4200",
         "firmwareVersion": "3.1.4",
@@ -4907,23 +4936,27 @@ X-MCP-Subscription-Id: sub_9f2a1c7e0b4d3f6a
           }
         ]
       },
-      "type": "Car",
-      "color": {
-        "color_cluster": [
-          { "color": { "x": 0.12, "y": 0.44, "z": 0.58, "likelihood": 0.77 } }
-        ]
+      "featureOfInterest": {
+        "@type": "vendor:VehicleFeatureOfInterest",
+        "id": "0ec6514c-9b06-48db-ae1d-7b6dc02e58c0"
+      },
+      "procedure": {"@type": "vendor:DetectionProcedure"},
+      "hasResult": {
+        "@type": "vendor:VehicleResult",
+        "vehicleType": "Car"
       }
     },
     {
-      "@type": "LicensePlateObservation",
+      "@type": "vendor:LicensePlateObservation",
       "id": "3f2b8c1e-6a4d-4f7b-9e21-5c8d0a1b2e3f",
       "confidence": 0.88,
-      "productionTime": {
-        "@type": "ISO8601Timestamp",
-        "timestamp": "2026-08-04T13:05:00.180Z"
+      "phenomenonTime": {
+        "@type": "time:Instant",
+        "timestamp": "2026-08-04T13:05:00.000Z"
       },
+      "resultTime": "2026-08-04T13:05:00.180Z",
       "provenance": {
-        "@type": "ONVIFDevice",
+        "@type": "vendor:CameraProvenance",
         "manufacturer": "ACME Corporation",
         "model": "AC-4200",
         "firmwareVersion": "3.1.4",
@@ -4942,8 +4975,16 @@ X-MCP-Subscription-Id: sub_9f2a1c7e0b4d3f6a
           }
         ]
       },
-      "plateNumber": { "value": "AB123CD", "likelihood": 0.88 },
-      "countryCode": { "value": "IT", "likelihood": 0.99 }
+      "featureOfInterest": {
+        "@type": "vendor:PlateFeatureOfInterest",
+        "id": "0ec6514c-9b06-48db-ae1d-7b6dc02e58c0"
+      },
+      "procedure": {"@type": "vendor:DetectionProcedure"},
+      "hasResult": {
+        "@type": "vendor:LicensePlateResult",
+        "plateNumber": "AB123CD",
+        "countryCode": "IT"
+      }
     }
   ],
   "hashes": [
@@ -4958,6 +4999,7 @@ X-MCP-Subscription-Id: sub_9f2a1c7e0b4d3f6a
   ],
   "signature": {
     "@type": "OnvifSignature",
+    "canonicalizationAlgorithm": "JCS_RFC8785",
     "digestAlgorithm": "SHA256",
     "signatureAlgorithm": "ECDSA_P256_SHA256",
     "created": "2026-08-04T13:05:00.200Z",
@@ -4972,14 +5014,13 @@ X-MCP-Subscription-Id: sub_9f2a1c7e0b4d3f6a
       ]
     },
     "envelopeDigest": "9CkF0ap3z4NJVJaS5gF22AOgEeegqRdTpqu/g5tQ/3g=",
-    "signatureValue": "MEUCICp2gQfPcz4q5mZ2rDhUaotdS0y4leaiXL2DJ1Jfhw6l..."
+    "signatureValue": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
   }
 }</programlisting>
-      <para>The <code>signatureValue</code> above is abridged, as are the certificates later in this
-        section: a DER encoded ECDSA P-256 signature is 96 base64 characters and does not fit the
-        width of this page. The trailing ellipsis marks the elision and is not part of the value,
-        which on the wire is base64 characters and padding alone, with nothing else inside the
-        string. Every digest in the example is shown in full, since a SHA-256 digest fits.</para>
+      <para>The digest and signature values above are illustrative placeholders and were not
+        computed over this example. The <code>signatureValue</code> is shown as base64 text only;
+        an implementation shall generate a valid DER-encoded ECDSA P-256 signature and shall not
+        transmit a placeholder.</para>
       <para>In this example <code>envelopeDigest</code> is obtained by hashing the canonical form of
         the signature configuration — that is, the <code>signature</code> object above without
         <code>envelopeDigest</code> and <code>signatureValue</code> — followed by the raw octets of
@@ -5018,40 +5059,106 @@ data:   "eventId": "evt_veh_0007",
 data:   "name": "VehicleObservation",
 data:   "timestamp": "2026-08-04T13:10:00.085Z",
 data:   "data": {
-data:     "@context": "https://www.onvif.org/ver10/agentic/linkml/",
+data:     "@context": {
+data:       "@version": 1.1,
+data:       "@base": "https://www.onvif.org/ver10/agentic/id/",
+data:       "@vocab": "https://www.onvif.org/ver10/agentic/linkml/",
+data:       "onvif": {"@id": "https://www.onvif.org/ver10/agentic/linkml/", "@prefix": true},
+data:       "sosa": {"@id": "http://www.w3.org/ns/sosa/", "@prefix": true},
+data:       "time": {"@id": "http://www.w3.org/2006/time#", "@prefix": true},
+data:       "vendor": {"@id": "https://vendor.example/agentic/example/linkml/", "@prefix": true},
+data:       "acme": {"@id": "https://acme.example/agentic/linkml/", "@prefix": true},
+data:       "id": {"@id": "@id", "@protected": true},
+data:       "supportedBy": {"@id": "onvif:supportedBy", "@type": "@id", "@protected": true},
+data:       "observations": {"@id": "onvif:observations", "@type": "@id", "@protected": true},
+data:       "item": {"@id": "onvif:item", "@type": "@id", "@protected": true},
+data:       "vendor:VehicleObservation": {
+data:         "@id": "vendor:VehicleObservation",
+data:         "@context": {
+data:           "hasResult": "sosa:hasResult",
+data:           "featureOfInterest": "sosa:hasFeatureOfInterest",
+data:           "procedure": "sosa:usedProcedure",
+data:           "phenomenonTime": "sosa:phenomenonTime",
+data:           "resultTime": "sosa:resultTime"
+data:         }
+data:       },
+data:       "acme:ThermalObservation": {
+data:         "@id": "acme:ThermalObservation",
+data:         "@context": {
+data:           "hasResult": "sosa:hasResult",
+data:           "featureOfInterest": "sosa:hasFeatureOfInterest",
+data:           "procedure": "sosa:usedProcedure",
+data:           "phenomenonTime": "sosa:phenomenonTime",
+data:           "resultTime": "sosa:resultTime"
+data:         }
+data:       },
+data:       "acme:ThermalResult": {
+data:         "@id": "acme:ThermalResult",
+data:         "@context": {"peakCelsius": "acme:peakCelsius"}
+data:       },
+data:       "vendor:VehicleResult": {
+data:         "@id": "vendor:VehicleResult",
+data:         "@context": {"vehicleType": "vendor:vehicleType", "use": "vendor:use"}
+data:       },
+data:       "vendor:Feature": {"@id": "vendor:Feature"},
+data:       "vendor:Procedure": {"@id": "vendor:Procedure"},
+data:       "vendor:CameraProvenance": {
+data:         "@id": "vendor:CameraProvenance",
+data:         "@context": {
+data:           "entity": {"@id": "vendor:entity", "@context": {"token": "vendor:token"}},
+data:           "publicKeys": "vendor:publicKeys"
+data:         }
+data:       },
+data:       "time:Instant": {
+data:         "@id": "time:Instant",
+data:         "@context": {"timestamp": "time:inXSDDateTimeStamp"}
+data:       }
+data:     },
 data:     "@type": "InformationEnvelope",
 data:     "id": "b8e37f05-6c21-4a9d-90f3-1d5e8ac47206",
 data:     "items": [
 data:       {
-data:         "@type": "VehicleObservation",
+data:         "@type": "vendor:VehicleObservation",
 data:         "id": "4e70a3c8-52b9-4d16-8ac7-91f0b26d5e34",
 data:         "confidence": 0.90,
-data:         "productionTime": {
-data:           "@type": "ISO8601Timestamp",
-data:           "timestamp": "2026-08-04T13:10:00.085Z"
+data:         "resultTime": "2026-08-04T13:10:00.085Z",
+data:         "phenomenonTime": {
+data:           "@type": "time:Instant",
+data:           "timestamp": "2026-08-04T13:10:00.000Z"
 data:         },
 data:         "provenance": {
-data:           "@type": "ONVIFDevice",
+data:           "@type": "vendor:CameraProvenance",
 data:           "entity": { "token": "VideoSource_1" },
 data:           "publicKeys": [ { "keyId": "metadata-signing-1" } ]
 data:         },
-data:         "type": "Van",
-data:         "use": "Ambulance"
+data:         "featureOfInterest": {"@type": "vendor:Feature"},
+data:         "procedure": {"@type": "vendor:Procedure"},
+data:         "hasResult": {
+data:           "@type": "vendor:VehicleResult",
+data:           "vehicleType": "Van",
+data:           "use": "Ambulance"
+data:         }
 data:       },
 data:       {
 data:         "@type": "acme:ThermalObservation",
 data:         "id": "d1c94b26-8f57-4e03-a2b8-6035ce7d91af",
 data:         "confidence": 0.87,
-data:         "productionTime": {
-data:           "@type": "ISO8601Timestamp",
-data:           "timestamp": "2026-08-04T13:10:00.085Z"
+data:         "resultTime": "2026-08-04T13:10:00.085Z",
+data:         "phenomenonTime": {
+data:           "@type": "time:Instant",
+data:           "timestamp": "2026-08-04T13:10:00.000Z"
 data:         },
 data:         "provenance": {
-data:           "@type": "ONVIFDevice",
+data:           "@type": "vendor:CameraProvenance",
 data:           "entity": { "token": "VideoSource_2" },
 data:           "publicKeys": [ { "keyId": "metadata-signing-1" } ]
 data:         },
-data:         "peakCelsius": 41.8
+data:         "featureOfInterest": {"@type": "vendor:Feature"},
+data:         "procedure": {"@type": "vendor:Procedure"},
+data:         "hasResult": {
+data:           "@type": "acme:ThermalResult",
+data:           "peakCelsius": 41.8
+data:         }
 data:       }
 data:     ]
 data:   },
@@ -5099,7 +5206,7 @@ data: }}</programlisting>
     ]
   }
 }</programlisting>
-      <para>The listing is abridged; the six bundle modules of
+      <para>The listing is abridged; the seven bundle modules of
         <xref linkend="sec_annex_schema_inventory"/> are still present. What is new is the last
         entry, which the client does not yet hold.</para>
       <para><emphasis>Schema fetch request (Client to Device):</emphasis> The ONVIF Client reads the
@@ -5132,8 +5239,8 @@ data: }}</programlisting>
 }</programlisting>
       <para>With its escaped newlines resolved, the module reads as follows. It declares its own
         prefix and its own <code>default_prefix</code>, so the classes it defines lie in a namespace
-        ACME controls, and it imports <code>agentic/base</code> because
-        <code>ThermalObservation</code> derives from <code>Observation</code>.</para>
+        ACME controls, and it imports <code>agentic/sosa</code> because
+        <code>ThermalObservation</code> specialises <code>SOSAObservation</code>.</para>
       <programlisting>id: https://acme.example/agentic/thermal/linkml/
 name: acme-agentic-thermal
 prefixes:
@@ -5142,13 +5249,21 @@ prefixes:
   acme: https://acme.example/agentic/linkml/
 imports:
   - linkml:types
-  - agentic/base
+  - agentic/sosa
 default_prefix: acme
 
 classes:
 
   ThermalObservation:
-    is_a: Observation
+    is_a: SOSAObservation
+    slot_usage:
+      hasResult:
+        range: ThermalResult
+        value_presence: PRESENT
+        required: true
+
+  ThermalResult:
+    is_a: SOSAObservationResult
     description: Peak apparent temperature measured over the observed region.
     attributes:
       peakCelsius:
@@ -5177,13 +5292,10 @@ classes:
     <para>This annex is informative, and its validity is limited to the duration of the ONVIF
       hackathon held in Mexico City in November 2026. It is not part of the specification of the
       Agentic Service and shall not be relied upon after that event.</para>
-    <para>The payloads below use the classes of the hackathon module
-      <code>hackathon.yaml</code>, namespace
+    <para>The payloads use example-specific classes in the namespace
       <code>https://www.onvif.org/ver10/agentic/hackathon-2026.11/linkml/</code>, alongside the
-      classes of the ONVIF Agentic Schema Bundle. The hackathon module is served as a resource by
-      the participating devices in the same way as any other module, and it is deleted when the
-      event is over: a class named here is not a class of this specification, and no future revision
-      is bound by it.</para>
+      ONVIF Agentic Schema Bundle. These classes illustrate SOSA subclasses and vendor extensions;
+      they are not part of the bundle, and this annex does not distribute their LinkML module.</para>
     <para>The scenario is a straight road watched by two cameras placed two hundred metres apart.
       Each camera reports a vehicle detection carrying the licence plate it read. An analytics box
       derives an average speed from the two detections and publishes it together with a collection
@@ -5226,10 +5338,9 @@ classes:
         </tbody>
       </tgroup>
     </informaltable>
-    <para>Every payload below is a complete <code>InformationEnvelope</code> and validates against
-      the bundle together with the hackathon module. The digests and signature values are
-      well-formed base64 of the right length but are not real: they were not computed over these
-      payloads, and a participant reproducing this annex shall compute its own by the procedure of
+    <para>Each payload below is a complete <code>InformationEnvelope</code> in shape. The digests
+      and signature values are illustrative placeholders, not computed over these payloads; a
+      participant reproducing this annex shall calculate its own using the procedure of
       <xref linkend="sec_onvif_signature"/>.</para>
     <para>The inline context of each envelope binds both <code>onvif</code> and
         <code>hackathon2026</code>. It also defines type-scoped contexts for the hackathon classes
@@ -5238,21 +5349,18 @@ classes:
         <code>algorithm</code> expands according to the class on which it occurs and cannot be
       confused with an ONVIF property having the same JSON spelling. Each context also carries the
       identifier mappings of <xref linkend="sec_context_and_type_annotations"/>, so the
-        <code>supportedBy</code> and <code>observations</code> references that link the envelopes
-      below, and the <code>item</code> of each digest, resolve to the same nodes as the
-      identifiers they cite, whichever envelope they appear in.</para>
+      <code>supportedBy</code>, <code>observations</code> and vendor-specific source references,
+      together with each digest's <code>item</code>, resolve to the identifiers they cite.</para>
 
     <section xml:id="sec_annex_hk_entry_camera">
       <title>Entry camera</title>
       <para>The vehicle passes the first camera at 10:15:00.000 UTC. The camera reads the plate and
         emits one <code>VehicleDetectionObservation</code> in an envelope it signs with its own
         key.</para>
-      <para>The <code>featureOfInterest</code> and the <code>procedure</code> carry the values the
-        class fixes, <code>Vehicle</code> and <code>Analytics</code>, as specified in <xref
-        linkend="sec_observation"/>: an ONVIF Client knows both from the class of the item and does
-        not have to read them. The <code>observedTime</code> is the instant the vehicle was seen and
-        the <code>productionTime</code> is the later instant at which the item was assembled; the
-        speed is computed from the first and never from the second.</para>
+      <para>The observation uses a concrete SOSA feature-of-interest class for the vehicle and a
+        concrete procedure class for the camera analytics. <code>phenomenonTime</code> is when the
+        vehicle was seen; <code>resultTime</code> is when the observation was completed. These are
+        SOSA fields, not InformationItem production time.</para>
       <programlisting>{
   "@context": {
     "@version": 1.1,
@@ -5262,10 +5370,17 @@ classes:
       "@id": "https://www.onvif.org/ver10/agentic/linkml/",
       "@prefix": true
     },
+    "sosa": { "@id": "http://www.w3.org/ns/sosa/", "@prefix": true },
+    "time": { "@id": "http://www.w3.org/2006/time#", "@prefix": true },
     "id": { "@id": "@id", "@protected": true },
     "supportedBy": { "@id": "onvif:supportedBy", "@type": "@id", "@protected": true },
     "observations": { "@id": "onvif:observations", "@type": "@id", "@protected": true },
     "item": { "@id": "onvif:item", "@type": "@id", "@protected": true },
+    "hasResult": "sosa:hasResult",
+    "featureOfInterest": "sosa:hasFeatureOfInterest",
+    "procedure": "sosa:usedProcedure",
+    "phenomenonTime": "sosa:phenomenonTime",
+    "resultTime": "sosa:resultTime",
     "hackathon2026": {
       "@id": "https://www.onvif.org/ver10/agentic/hackathon-2026.11/linkml/",
       "@prefix": true
@@ -5294,6 +5409,16 @@ classes:
         "horizontalAccuracy": "hackathon2026:horizontalAccuracy"
       }
     },
+    "hackathon2026:VehicleFeatureOfInterest": {
+      "@id": "hackathon2026:VehicleFeatureOfInterest"
+    },
+    "hackathon2026:AnalyticsProcedure": {
+      "@id": "hackathon2026:AnalyticsProcedure"
+    },
+    "time:Instant": {
+      "@id": "time:Instant",
+      "@context": { "timestamp": "time:inXSDDateTimeStamp" }
+    },
     "hackathon2026:VehicleDetectionResult": {
       "@id": "hackathon2026:VehicleDetectionResult",
       "@context": {
@@ -5309,9 +5434,10 @@ classes:
       "@type": "hackathon2026:VehicleDetectionObservation",
       "id": "b41c7e58-0d93-4a26-8f71-52ac9e3d6810",
       "confidence": 0.96,
-      "productionTime": {
-        "@type": "onvif:ISO8601Timestamp",
-        "timestamp": "2026-11-03T10:15:00.120Z"
+      "resultTime": "2026-11-03T10:15:00.120Z",
+      "phenomenonTime": {
+        "@type": "time:Instant",
+        "timestamp": "2026-11-03T10:15:00.000Z"
       },
       "provenance": {
         "@type": "hackathon2026:ONVIFDevice",
@@ -5333,19 +5459,17 @@ classes:
           }
         ]
       },
-      "featureOfInterest": { "onvif": "Vehicle" },
-      "procedure": { "onvif": "Analytics" },
-      "observedTime": {
-        "@type": "onvif:ISO8601Timestamp",
-        "timestamp": "2026-11-03T10:15:00.000Z"
+      "featureOfInterest": {
+        "@type": "hackathon2026:VehicleFeatureOfInterest",
+        "space": {
+          "@type": "hackathon2026:GeoPoint",
+          "latitude": 19.4326,
+          "longitude": -99.1332,
+          "horizontalAccuracy": 2.5
+        }
       },
-      "observedSpace": {
-        "@type": "hackathon2026:GeoPoint",
-        "latitude": 19.4326,
-        "longitude": -99.1332,
-        "horizontalAccuracy": 2.5
-      },
-      "result": {
+      "procedure": { "@type": "hackathon2026:AnalyticsProcedure" },
+      "hasResult": {
         "@type": "hackathon2026:VehicleDetectionResult",
         "plate": "NPA-518-C",
         "trackId": "entry-track-8841"
@@ -5360,6 +5484,7 @@ classes:
   ],
   "signature": {
     "@type": "onvif:OnvifSignature",
+    "canonicalizationAlgorithm": "JCS_RFC8785",
     "digestAlgorithm": "SHA256",
     "signatureAlgorithm": "ECDSA_P256_SHA256",
     "created": "2026-11-03T10:15:00.180Z",
@@ -5402,10 +5527,17 @@ classes:
       "@id": "https://www.onvif.org/ver10/agentic/linkml/",
       "@prefix": true
     },
+    "sosa": { "@id": "http://www.w3.org/ns/sosa/", "@prefix": true },
+    "time": { "@id": "http://www.w3.org/2006/time#", "@prefix": true },
     "id": { "@id": "@id", "@protected": true },
     "supportedBy": { "@id": "onvif:supportedBy", "@type": "@id", "@protected": true },
     "observations": { "@id": "onvif:observations", "@type": "@id", "@protected": true },
     "item": { "@id": "onvif:item", "@type": "@id", "@protected": true },
+    "hasResult": "sosa:hasResult",
+    "featureOfInterest": "sosa:hasFeatureOfInterest",
+    "procedure": "sosa:usedProcedure",
+    "phenomenonTime": "sosa:phenomenonTime",
+    "resultTime": "sosa:resultTime",
     "hackathon2026": {
       "@id": "https://www.onvif.org/ver10/agentic/hackathon-2026.11/linkml/",
       "@prefix": true
@@ -5434,6 +5566,16 @@ classes:
         "horizontalAccuracy": "hackathon2026:horizontalAccuracy"
       }
     },
+    "hackathon2026:VehicleFeatureOfInterest": {
+      "@id": "hackathon2026:VehicleFeatureOfInterest"
+    },
+    "hackathon2026:AnalyticsProcedure": {
+      "@id": "hackathon2026:AnalyticsProcedure"
+    },
+    "time:Instant": {
+      "@id": "time:Instant",
+      "@context": { "timestamp": "time:inXSDDateTimeStamp" }
+    },
     "hackathon2026:VehicleDetectionResult": {
       "@id": "hackathon2026:VehicleDetectionResult",
       "@context": {
@@ -5449,9 +5591,10 @@ classes:
       "@type": "hackathon2026:VehicleDetectionObservation",
       "id": "c87f2a90-3e61-4d58-b0a4-6f19e5c72d3b",
       "confidence": 0.94,
-      "productionTime": {
-        "@type": "onvif:ISO8601Timestamp",
-        "timestamp": "2026-11-03T10:15:10.140Z"
+      "resultTime": "2026-11-03T10:15:10.140Z",
+      "phenomenonTime": {
+        "@type": "time:Instant",
+        "timestamp": "2026-11-03T10:15:10.000Z"
       },
       "provenance": {
         "@type": "hackathon2026:ONVIFDevice",
@@ -5473,19 +5616,17 @@ classes:
           }
         ]
       },
-      "featureOfInterest": { "onvif": "Vehicle" },
-      "procedure": { "onvif": "Analytics" },
-      "observedTime": {
-        "@type": "onvif:ISO8601Timestamp",
-        "timestamp": "2026-11-03T10:15:10.000Z"
+      "featureOfInterest": {
+        "@type": "hackathon2026:VehicleFeatureOfInterest",
+        "space": {
+          "@type": "hackathon2026:GeoPoint",
+          "latitude": 19.434397,
+          "longitude": -99.1332,
+          "horizontalAccuracy": 2.5
+        }
       },
-      "observedSpace": {
-        "@type": "hackathon2026:GeoPoint",
-        "latitude": 19.434397,
-        "longitude": -99.1332,
-        "horizontalAccuracy": 2.5
-      },
-      "result": {
+      "procedure": { "@type": "hackathon2026:AnalyticsProcedure" },
+      "hasResult": {
         "@type": "hackathon2026:VehicleDetectionResult",
         "plate": "NPA-518-C",
         "trackId": "exit-track-2207"
@@ -5500,6 +5641,7 @@ classes:
   ],
   "signature": {
     "@type": "onvif:OnvifSignature",
+    "canonicalizationAlgorithm": "JCS_RFC8785",
     "digestAlgorithm": "SHA256",
     "signatureAlgorithm": "ECDSA_P256_SHA256",
     "created": "2026-11-03T10:15:10.200Z",
@@ -5526,13 +5668,15 @@ classes:
     <section xml:id="sec_annex_hk_analytics_box">
       <title>Analytics box</title>
       <para>The analytics box has received the two envelopes above and has verified them. It matches
-        the two detections by plate, orders them by <code>observedTime</code>, takes the distance
-        between the two <code>observedSpace</code> values and the difference of the two instants, and
+        the two detections by plate, orders them by <code>phenomenonTime</code>, takes the distance
+        between the feature-of-interest locations and the difference of the two instants, and
         obtains two hundred metres in ten seconds, which is 72.0 km/h.</para>
       <para>It publishes two information items in one envelope of its own. The first is the
-        <code>SpeedEstimateObservation</code> it computed, which cites the two detections in
-        <code>supportedBy</code>. The second is an <code>ObservationsCollection</code> that groups
-        the three observations, so that a later item can cite one identifier instead of three.</para>
+        <code>SpeedEstimateObservation</code> it computed. Its example-specific result records the
+        source observation identifiers; SOSA itself does not define a <code>supportedBy</code> field
+        for observations. The second item is an <code>ObservationsCollection</code> that groups the
+        two detections and the speed estimate, so that a later assessment can cite one identifier
+        instead of three.</para>
       <para>The two detections are not repeated here. A collection carries identifiers and not
         observations, as specified in <xref linkend="sec_observations_collection"/>, and each
         identifier resolves to an observation the ONVIF Client has already received — in this case
@@ -5549,10 +5693,17 @@ classes:
       "@id": "https://www.onvif.org/ver10/agentic/linkml/",
       "@prefix": true
     },
+    "sosa": { "@id": "http://www.w3.org/ns/sosa/", "@prefix": true },
+    "time": { "@id": "http://www.w3.org/2006/time#", "@prefix": true },
     "id": { "@id": "@id", "@protected": true },
     "supportedBy": { "@id": "onvif:supportedBy", "@type": "@id", "@protected": true },
     "observations": { "@id": "onvif:observations", "@type": "@id", "@protected": true },
     "item": { "@id": "onvif:item", "@type": "@id", "@protected": true },
+    "hasResult": "sosa:hasResult",
+    "featureOfInterest": "sosa:hasFeatureOfInterest",
+    "procedure": "sosa:usedProcedure",
+    "phenomenonTime": "sosa:phenomenonTime",
+    "resultTime": "sosa:resultTime",
     "hackathon2026": {
       "@id": "https://www.onvif.org/ver10/agentic/hackathon-2026.11/linkml/",
       "@prefix": true
@@ -5584,7 +5735,31 @@ classes:
       "@context": {
         "speed": "hackathon2026:speed",
         "travelTime": "hackathon2026:travelTime",
-        "baselineDistance": "hackathon2026:baselineDistance"
+        "baselineDistance": "hackathon2026:baselineDistance",
+        "sourceObservations": {
+          "@id": "hackathon2026:sourceObservations",
+          "@type": "@id"
+        }
+      }
+    },
+    "hackathon2026:SpeedEstimateObservation": {
+      "@id": "hackathon2026:SpeedEstimateObservation"
+    },
+    "hackathon2026:VehicleFeatureOfInterest": {
+      "@id": "hackathon2026:VehicleFeatureOfInterest"
+    },
+    "hackathon2026:TwoPointTransitSpeedProcedure": {
+      "@id": "hackathon2026:TwoPointTransitSpeedProcedure"
+    },
+    "time:Instant": {
+      "@id": "time:Instant",
+      "@context": {"timestamp": "time:inXSDDateTimeStamp"}
+    },
+    "time:Interval": {
+      "@id": "time:Interval",
+      "@context": {
+        "beginning": "time:hasBeginning",
+        "end": "time:hasEnd"
       }
     }
   },
@@ -5595,10 +5770,7 @@ classes:
       "@type": "hackathon2026:SpeedEstimateObservation",
       "id": "e2b95f47-1a68-4c30-8d59-73f04b2ea915",
       "confidence": 0.9,
-      "productionTime": {
-        "@type": "onvif:ISO8601Timestamp",
-        "timestamp": "2026-11-03T10:15:10.480Z"
-      },
+      "resultTime": "2026-11-03T10:15:10.480Z",
       "provenance": {
         "@type": "hackathon2026:AnalyticsModule",
         "token": "SpeedEstimate_1",
@@ -5616,39 +5788,44 @@ classes:
           }
         ]
       },
-      "featureOfInterest": { "onvif": "Vehicle" },
+      "featureOfInterest": {
+        "@type": "hackathon2026:VehicleFeatureOfInterest",
+        "space": {
+          "@type": "hackathon2026:GeoPoint",
+          "latitude": 19.434397,
+          "longitude": -99.1332,
+          "horizontalAccuracy": 2.5
+        }
+      },
       "procedure": {
-        "custom": "urn:onvif-hackathon:procedure:two-point-transit-speed"
+        "@type": "hackathon2026:TwoPointTransitSpeedProcedure"
       },
-      "observedTime": {
-        "@type": "onvif:ISO8601Interval",
-        "intervalString": "2026-11-03T10:15:00.000Z/2026-11-03T10:15:10.000Z"
+      "phenomenonTime": {
+        "@type": "time:Interval",
+        "beginning": {
+          "@type": "time:Instant",
+          "timestamp": "2026-11-03T10:15:00.000Z"
+        },
+        "end": {
+          "@type": "time:Instant",
+          "timestamp": "2026-11-03T10:15:10.000Z"
+        }
       },
-      "observedSpace": {
-        "@type": "hackathon2026:GeoPoint",
-        "latitude": 19.434397,
-        "longitude": -99.1332,
-        "horizontalAccuracy": 2.5
-      },
-      "supportedBy": [
-        "b41c7e58-0d93-4a26-8f71-52ac9e3d6810",
-        "c87f2a90-3e61-4d58-b0a4-6f19e5c72d3b"
-      ],
-      "result": {
+      "hasResult": {
         "@type": "hackathon2026:SpeedEstimateResult",
         "speed": 72.0,
         "travelTime": 10.0,
-        "baselineDistance": 200.0
+        "baselineDistance": 200.0,
+        "sourceObservations": [
+          "b41c7e58-0d93-4a26-8f71-52ac9e3d6810",
+          "c87f2a90-3e61-4d58-b0a4-6f19e5c72d3b"
+        ]
       }
     },
     {
       "@type": "onvif:ObservationsCollection",
       "id": "7c3d81f6-4b20-49ae-b165-0e8a2d94f37c",
       "confidence": 1.0,
-      "productionTime": {
-        "@type": "onvif:ISO8601Timestamp",
-        "timestamp": "2026-11-03T10:15:10.520Z"
-      },
       "provenance": {
         "@type": "hackathon2026:AnalyticsModule",
         "token": "SpeedEstimate_1",
@@ -5685,6 +5862,7 @@ classes:
   ],
   "signature": {
     "@type": "onvif:OnvifSignature",
+    "canonicalizationAlgorithm": "JCS_RFC8785",
     "digestAlgorithm": "SHA256",
     "signatureAlgorithm": "ECDSA_P256_SHA256",
     "created": "2026-11-03T10:15:10.560Z",
@@ -5707,10 +5885,9 @@ classes:
         <code>ONVIFDevice</code>, because an algorithm produced them: the box did not look at the
         road. Its <code>version</code> is what makes the estimate reproducible, since a change in the
         computation changes the speed without changing either detection.</para>
-      <para>The <code>procedure</code> carries a <code>custom</code> URI and no
-        <code>onvif</code> value, because <code>ProcedureType</code> names no two-point transit
-        computation. This is the extension branch of an open vocabulary, as specified in <xref
-        linkend="sec_open_vocabulary"/>, and the URI is in the namespace of the hackathon.</para>
+      <para>The <code>procedure</code> is an example-specific subclass of
+        <code>SOSAProcedure</code> identifying the two-point transit computation, rather than a
+        value drawn from a closed enumeration.</para>
       <para>The two entries of <code>hashes</code> are sorted by their <code>item</code> field and
         not by the order of the items in the envelope: the collection precedes the estimate here,
         while in <code>items</code> the estimate comes first. The ordering of <code>hashes</code> is
@@ -5823,6 +6000,7 @@ classes:
   ],
   "signature": {
     "@type": "onvif:OnvifSignature",
+    "canonicalizationAlgorithm": "JCS_RFC8785",
     "digestAlgorithm": "SHA256",
     "signatureAlgorithm": "ECDSA_P256_SHA256",
     "created": "2026-11-03T10:15:12.080Z",
@@ -5854,10 +6032,10 @@ classes:
         key that was made for the entry camera can be made here.</para>
       <para>An ONVIF Client that has received all four envelopes holds a chain it can walk backwards
         without trusting any single party twice: the assessment names the collection, the collection
-        names the estimate and the two detections, the estimate names the two detections, and each of
-        the four envelopes carries a signature made with a key the producer of its items declares as
-        its own. Each link is a reference to an identifier, and the acyclicity and
-        <code>productionTime</code> ordering of the chain hold throughout, as specified in <xref
+        names the estimate and the two detections, and the estimate result names the two detections.
+        Each envelope carries a signature made with a key the producer of its items declares as its
+        own. Each link is a reference to an identifier, and the citation graph is acyclic, as
+        specified in <xref
         linkend="sec_support_graph_sanity_checks"/>.</para>
     </section>
     <section xml:id="sec_annex_hk_function_lifecycle">
@@ -5870,7 +6048,7 @@ classes:
         specification calls the ONVIF endpoint, whether it is a camera or, as here, a service
         running on a server; the ONVIF Client is the console of the traffic authority. The two
         classes exercised below, <code>SpeedingAssessmentConfig</code> and
-          <code>SpeedingAssessmentResult</code>, belong to the hackathon module, not to this
+          <code>SpeedingAssessmentResult</code>, belong to the example-specific module, not to this
         specification; <code>SpeedingAssessmentConfig</code> merges what an earlier revision of
         this annex carried as two separate classes, a persistent configuration and a set of
         execution parameters, into the one <code>config</code> object this model's Tools accept
