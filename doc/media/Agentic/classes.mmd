@@ -23,7 +23,7 @@ classDiagram
         <<abstract>>
     }
 
-    class SOSAObservation {
+    class SOSAObservation:::sosa {
         +SOSAObservationResult hasResult
         +SOSAFeatureOfInterest hasFeatureOfInterest
         +SOSAProcedure usedProcedure
@@ -44,7 +44,7 @@ classDiagram
         +UUID[] supportedBy
     }
 
-    class SOSAObservationResult {
+    class SOSAObservationResult:::sosa {
         <<abstract>>
         +curie @type
         +Extensible extensible
@@ -56,47 +56,47 @@ classDiagram
         +Extensible extensible
     }
 
-    class SOSAFeatureOfInterest {
+    class SOSAFeatureOfInterest:::sosa {
         <<abstract>>
         +curie @type
         +UUID id
     }
 
-    class SOSAExtendedFeatureOfInterest {
+    class SOSAExtendedFeatureOfInterest:::sosa {
         <<abstract>>
         +curie @type
         +Location space
     }
 
-    class SOSAProcedure {
+    class SOSAProcedure:::sosa {
         <<abstract>>
         +curie @type
         +UUID id
     }
 
-    class SOSAObservableProperty {
+    class SOSAObservableProperty:::sosa {
         <<abstract>>
         +curie @type
         +UUID id
     }
 
-    class SOSASensor {
+    class SOSASensor:::sosa {
         <<abstract>>
         +curie @type
         +UUID id
     }
 
-    class SOSATemporalEntity {
+    class SOSATemporalEntity:::sosa {
         <<abstract>>
         +curie @type
         +UUID id
     }
 
-    class SOSAInstant {
+    class SOSAInstant:::sosa {
         +Iso8601Instant timestamp
     }
 
-    class SOSAInterval {
+    class SOSAInterval:::sosa {
         +SOSAInstant beginning
         +SOSAInstant end
     }
@@ -117,6 +117,52 @@ classDiagram
         <<abstract>>
         +curie @type
         +Extensible extensible
+    }
+
+    class ToolConfig:::tool {
+        <<abstract>>
+        +Extensible extensible
+    }
+
+    class ToolResult:::tool {
+        <<abstract>>
+        +Extensible extensible
+    }
+
+    class ToolCapabilities:::tool {
+        <<abstract>>
+        +Extensible extensible
+    }
+
+    class GetStatus:::tool
+
+    class ActiveExecution:::tool {
+        +string name
+        +string taskId
+    }
+
+    class GetStatusResponse:::tool {
+        +AgenticEngineState state
+        +ActiveExecution[] activeExecutions
+        +string engineVersion
+    }
+
+    class SetEventStreamParametersRequest:::tool {
+        +integer keepaliveIntervalMs
+        +integer subscriptionId
+    }
+
+    class SetEventStreamParametersResponse:::tool {
+        +integer appliedKeepaliveIntervalMs
+        +boolean clamped
+        +integer[] affectedStreams
+    }
+
+    class EventStreamCapabilities:::tool {
+        +integer defaultKeepaliveIntervalMs
+        +integer minKeepaliveIntervalMs
+        +integer maxKeepaliveIntervalMs
+        +integer maxConcurrentStreams
     }
 
     class ISO8601Timestamp {
@@ -142,13 +188,16 @@ classDiagram
         +VendorExtension[] vendorExtensions
     }
 
+    class Any
+
     class Signature {
         <<abstract>>
         +curie @type
         +Extensible extensible
     }
 
-    class OnvifSignature {
+    class OnvifSignature:::signature {
+        +CanonicalizationAlgorithm canonicalizationAlgorithm
         +DigestAlgorithm digestAlgorithm
         +SignatureAlgorithm signatureAlgorithm
         +Iso8601UtcInstant created
@@ -157,18 +206,18 @@ classDiagram
         +Base64Binary signatureValue
     }
 
-    class SigningKey {
+    class SigningKey:::signature {
         <<abstract>>
         +curie @type
         +Extensible extensible
     }
 
-    class X509CertificateChain {
+    class X509CertificateChain:::signature {
         +string[] certificateChain
         +boolean userProvisioned
     }
 
-    class PublicKeyIdentifier {
+    class PublicKeyIdentifier:::signature {
         +KeyID keyId
         +uri verificationMethod
         +KeyFingerprint[] fingerprints
@@ -179,12 +228,12 @@ classDiagram
         +Base64Binary digest
     }
 
-    class KeyFingerprint {
+    class KeyFingerprint:::signature {
         +DigestAlgorithm algorithm
         +Base64Binary value
     }
 
-    class DevicePublicKey {
+    class DevicePublicKey:::signature {
         +KeyID keyId
         +KeyFingerprint[] fingerprints
         +string subjectPublicKeyInfo
@@ -198,6 +247,12 @@ classDiagram
     SOSAFeatureOfInterest <|-- SOSAExtendedFeatureOfInterest
     Extensible <|-- VendorExtension
     Extensible <|-- VendorExtensible
+
+    ToolConfig <|-- GetStatus
+    ToolConfig <|-- SetEventStreamParametersRequest
+    ToolResult <|-- GetStatusResponse
+    ToolResult <|-- SetEventStreamParametersResponse
+    ToolCapabilities <|-- EventStreamCapabilities
 
     Time <|-- ISO8601Timestamp
     Time <|-- ISO8601Interval
@@ -217,6 +272,11 @@ classDiagram
     InformationItem --> "1" Provenance : provenance
     InformationItem ..> Extensible : extensible
 
+    ToolConfig ..> Extensible : extensible
+    ToolResult ..> Extensible : extensible
+    ToolCapabilities ..> Extensible : extensible
+    GetStatusResponse ..> ActiveExecution : activeExecutions
+
     SOSAObservation --> "1" SOSAObservationResult : hasResult
     SOSAObservation ..> SOSAFeatureOfInterest : hasFeatureOfInterest
     SOSAObservation ..> SOSAProcedure : usedProcedure
@@ -235,3 +295,7 @@ classDiagram
     OnvifSignature --> "1" SigningKey : key
     PublicKeyIdentifier ..> "0..*" KeyFingerprint : fingerprints
     DevicePublicKey ..> "0..*" KeyFingerprint : fingerprints
+
+    classDef sosa fill:#e8f4fd,stroke:#2563eb,color:#1e3a8a
+    classDef tool fill:#fff0d6,stroke:#b45309,color:#78350f
+    classDef signature fill:#dcfce7,stroke:#15803d,color:#14532d

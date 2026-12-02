@@ -2965,15 +2965,17 @@
           <title>Canonicalisation</title>
           <para>A signature is computed over octets, whereas the unit being protected here is a
             JSON object. A deterministic serialisation is therefore required, so that the device
-            and the client hash exactly the same byte sequence. An ONVIF endpoint shall use the JSON
-            Canonicalization Scheme defined in RFC 8785.</para>
-          <para>RFC 8785 is used in preference to a canonicalisation defined over an expanded RDF
+            and the client hash exactly the same byte sequence. An ONVIF endpoint shall use the
+            canonicalization scheme named by <code>canonicalizationAlgorithm</code>. The value
+            <code>JCS_RFC8785</code> selects the JSON Canonicalization Scheme defined in RFC 8785.</para>
+          <para>The <code>JCS_RFC8785</code> scheme is used in preference to a canonicalisation
+            defined over an expanded RDF
             graph, which is what a proof format based on RDF would require, because it operates on
             plain JSON: it requires neither JSON-LD expansion, nor context dereferencing, nor RDF
             processing. This
             keeps the profile implementable on a constrained device, consistently with the design
             intent of the ONVIF Media Signing Specification.</para>
-          <para>It also keeps a signed envelope verifiable in isolation. A proof computed over an
+          <para>This choice also keeps a signed envelope verifiable in isolation. A proof computed over an
             expanded RDF graph can only be checked by a verifier that can still resolve the JSON-LD
             context that was in force when the proof was made, which may be years later and on a
             machine with no access to the originating device. Canonicalising the JSON as received
@@ -2990,13 +2992,15 @@
         <section xml:id="sec_signing_steps">
           <title>Signing procedure</title>
           <para>Let <code>H</code> denote the hash function selected by <code>digestAlgorithm</code>
-            and <code>JCS(x)</code> the canonical serialisation of the object <code>x</code>
-            according to <xref linkend="sec_canonicalisation"/>. An ONVIF endpoint shall produce an
+            and <code>C(x)</code> the canonical serialisation of the object <code>x</code> using the
+            scheme selected by <code>canonicalizationAlgorithm</code>. For
+            <code>JCS_RFC8785</code>, <code>C(x)</code> is the JSON Canonicalization Scheme defined
+            in <xref linkend="sec_canonicalisation"/>. An ONVIF endpoint shall produce an
             <code>OnvifSignature</code> as follows.</para>
           <orderedlist>
             <listitem>
               <para>For every enclosed item <code>item_i</code>, compute
-                <code>d_i = H(JCS(item_i))</code>.</para>
+                <code>d_i = H(C(item_i))</code>.</para>
             </listitem>
             <listitem>
               <para>Emit one <code>ItemDigest</code> per item, carrying the item identifier and
@@ -3008,11 +3012,12 @@
             <listitem>
               <para>Build the <emphasis>signature configuration</emphasis>: the
                 <code>OnvifSignature</code> object with the <code>envelopeDigest</code> and
-                <code>signatureValue</code> fields removed. It comprises the two algorithm fields,
-                <code>created</code>, and <code>key</code>.</para>
+                <code>signatureValue</code> fields removed. It comprises
+                <code>canonicalizationAlgorithm</code>, <code>digestAlgorithm</code>,
+                <code>signatureAlgorithm</code>, <code>created</code>, and <code>key</code>.</para>
             </listitem>
             <listitem>
-              <para>Compute <code>envelopeDigest = H( JCS(signatureConfiguration) || d_1 || … ||
+              <para>Compute <code>envelopeDigest = H( C(signatureConfiguration) || d_1 || … ||
                   d_n )</code>, where <code>||</code> denotes concatenation and each
                 <code>d_i</code> is contributed as its <emphasis>raw octets</emphasis>, not as its
                 base64 text. This mirrors the ONVIF Media Signing Specification, which concatenates
@@ -3026,10 +3031,12 @@
           </orderedlist>
           <para>The signature configuration is included in the digest deliberately. Were the digest
             computed over the item digests alone, the algorithm fields would lie outside the
-            signature, and an attacker could rewrite them to name a weaker algorithm while leaving
+            signature, and an attacker could rewrite them to name a weaker digest or signature
+            algorithm while leaving
             the signature formally verifiable. The ONVIF Media Signing Specification avoids this by
             placing the cryptographic information inside the signed document; the step above
-            reproduces that property. Including <code>key</code> likewise prevents a signature from
+            reproduces that property. Including the canonicalization scheme prevents the signed bytes
+            from being reinterpreted under a different scheme. Including <code>key</code> likewise prevents a signature from
             being re-attributed to a different key, and including <code>created</code> binds the
             declared signing time.</para>
           <para>Every step operates on the JSON of the envelope as transmitted. No step operates on
@@ -3050,7 +3057,7 @@
                 the envelope shall be treated as unauthentic.</para>
             </listitem>
             <listitem>
-              <para>After the signature verifies, recompute <code>H(JCS(item_i))</code> for every
+              <para>After the signature verifies, recompute <code>H(C(item_i))</code> for every
                 enclosed item and compare it with the corresponding <code>ItemDigest</code>. The
                 verifier shall also confirm the one-to-one correspondence and ordering required by
                 <xref linkend="sec_information_envelope"/>. A digest mismatch, a missing digest,
@@ -3086,7 +3093,8 @@
           </itemizedlist>
           <para>The digest algorithm is not repeated in each entry: it is declared once, in the
             <code>digestAlgorithm</code> field of the signature, and applies to every entry of the
-            list.</para>
+            list. The canonicalization scheme is likewise selected once in the signature and
+            applies to every item and to the signature configuration.</para>
         </section>
 
         <section xml:id="sec_signing_key">
@@ -3150,6 +3158,10 @@
           <para><code>OnvifSignature</code> carries the following fields:</para>
           <itemizedlist>
             <listitem>
+              <para><emphasis>canonicalizationAlgorithm</emphasis> (mandatory) — the scheme used to
+                canonicalize each item and the signature configuration before hashing.</para>
+            </listitem>
+            <listitem>
               <para><emphasis>digestAlgorithm</emphasis> (mandatory) — the hash algorithm used both
                 for the per-item digests and for the envelope digest.</para>
             </listitem>
@@ -3177,10 +3189,11 @@
                 <code>envelopeDigest</code>, encoded in base64.</para>
             </listitem>
           </itemizedlist>
-          <para>Both algorithm fields name their algorithm by a symbolic value whose formal meaning
-            is the corresponding object identifier, so that an algorithm is designated here by the
-            same identifier the ONVIF Media Signing Specification uses. The permitted values remain
-            those of the ONVIF Security Baseline Specification.</para>
+          <para>The digest and signature algorithms use symbolic values whose formal meanings are
+            their object identifiers, as in the ONVIF Media Signing Specification; their permitted
+            values remain those of the ONVIF Security Baseline Specification. The canonicalization
+            algorithm is identified by its named scheme; the value <code>JCS_RFC8785</code> denotes
+            RFC 8785.</para>
           <para>Information identifying the product and the vendor is not repeated in the
             signature. In the ONVIF Media Signing Specification such data is carried in a dedicated
             field because the video stream has no other place for it; in this model it is already
@@ -4986,6 +4999,7 @@ X-MCP-Subscription-Id: sub_9f2a1c7e0b4d3f6a</programlisting>
   ],
   "signature": {
     "@type": "OnvifSignature",
+    "canonicalizationAlgorithm": "JCS_RFC8785",
     "digestAlgorithm": "SHA256",
     "signatureAlgorithm": "ECDSA_P256_SHA256",
     "created": "2026-08-04T13:05:00.200Z",
@@ -5470,6 +5484,7 @@ classes:
   ],
   "signature": {
     "@type": "onvif:OnvifSignature",
+    "canonicalizationAlgorithm": "JCS_RFC8785",
     "digestAlgorithm": "SHA256",
     "signatureAlgorithm": "ECDSA_P256_SHA256",
     "created": "2026-11-03T10:15:00.180Z",
@@ -5626,6 +5641,7 @@ classes:
   ],
   "signature": {
     "@type": "onvif:OnvifSignature",
+    "canonicalizationAlgorithm": "JCS_RFC8785",
     "digestAlgorithm": "SHA256",
     "signatureAlgorithm": "ECDSA_P256_SHA256",
     "created": "2026-11-03T10:15:10.200Z",
@@ -5846,6 +5862,7 @@ classes:
   ],
   "signature": {
     "@type": "onvif:OnvifSignature",
+    "canonicalizationAlgorithm": "JCS_RFC8785",
     "digestAlgorithm": "SHA256",
     "signatureAlgorithm": "ECDSA_P256_SHA256",
     "created": "2026-11-03T10:15:10.560Z",
@@ -5983,6 +6000,7 @@ classes:
   ],
   "signature": {
     "@type": "onvif:OnvifSignature",
+    "canonicalizationAlgorithm": "JCS_RFC8785",
     "digestAlgorithm": "SHA256",
     "signatureAlgorithm": "ECDSA_P256_SHA256",
     "created": "2026-11-03T10:15:12.080Z",
