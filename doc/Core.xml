@@ -610,10 +610,6 @@
     <para role="reference">&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://datatracker.ietf.org/doc/html/rfc3826"></link>&gt;</para>
     <para>RFC 7860, HMAC-SHA-2 Authentication Protocols in the User-Based Security Model (USM) for SNMPv3</para>
     <para role="reference">&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://datatracker.ietf.org/doc/html/rfc7860"></link>&gt;</para>
-    <para>draft-blumenthal-aes-usm-04, The AES Cipher Algorithm in the SNMP's User-based Security Model</para>
-    <para role="reference">&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://datatracker.ietf.org/doc/html/draft-blumenthal-aes-usm-04"></link>&gt;</para>
-    <para>ESO-CONSORTIUM-MIB, ESO Consortium Enterprise MIB</para>
-    <para role="reference">&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://www.snmp.com/eso/esoConsortiumMIB.txt"></link>&gt;</para>
   </chapter>
   <chapter>
     <title>Terms and Definitions</title>
@@ -5550,11 +5546,11 @@ onvif://www.onvif.org/name/ARV-453
               <para role="param">AuthenticationProtocol - optional [xs:string]</para>
               <para role="text">The authentication protocol of the initial user, see tds:SNMPAuthenticationProtocol for possible values. Required if SecurityLevel is authNoPriv or authPriv and shall not be present if SecurityLevel is noAuthNoPriv.</para>
               <para role="param">AuthenticationPassword - optional [xs:string]</para>
-              <para role="text">The authentication password of the initial user, minimum 8 characters as required by [RFC 3414] section 11.2. Required if SecurityLevel is authNoPriv or authPriv and shall not be present if SecurityLevel is noAuthNoPriv. The device shall derive and localize the authentication key from this password as specified in Section <xref linkend="s.snmp_security_parameter_configuration"/>.</para>
+              <para role="text">The authentication password of the initial user, minimum 8 characters (see [RFC 3414] section 11.2). Required if SecurityLevel is authNoPriv or authPriv and shall not be present if SecurityLevel is noAuthNoPriv. The device shall derive and localize the authentication key from this password as specified in Section <xref linkend="s.snmp_security_parameter_configuration"/>.</para>
               <para role="param">PrivacyProtocol - optional [xs:string]</para>
               <para role="text">The privacy protocol of the initial user, see tds:SNMPPrivacyProtocol for possible values. Required if SecurityLevel is authPriv and shall not be present if SecurityLevel is noAuthNoPriv or authNoPriv.</para>
               <para role="param">PrivacyPassword - optional [xs:string]</para>
-              <para role="text">The privacy password of the initial user, minimum 8 characters as required by [RFC 3414] section 11.2. Required if SecurityLevel is authPriv and shall not be present if SecurityLevel is noAuthNoPriv or authNoPriv. The device shall derive and localize the privacy key from this password as specified in Section <xref linkend="s.snmp_security_parameter_configuration"/>.</para>
+              <para role="text">The privacy password of the initial user, minimum 8 characters (see [RFC 3414] section 11.2). Required if SecurityLevel is authPriv and shall not be present if SecurityLevel is noAuthNoPriv or authNoPriv. The device shall derive and localize the privacy key from this password as specified in Section <xref linkend="s.snmp_security_parameter_configuration"/>.</para>
             </listitem>
           </varlistentry>
           <varlistentry>
@@ -5597,8 +5593,8 @@ onvif://www.onvif.org/name/ARV-453
           authentication protocol as specified in [RFC 7860] section 9.3. The device shall then
           localize the derived keys using its engine ID per [RFC 3414] section 2.6 and [RFC 7860]
           section 5. The device shall store only the localized keys and shall not retain the plain
-          text passwords. Passwords shall be at minimum 8 characters in length as required by
-          [RFC 3414] section 11.2. </para>
+          text passwords. Passwords shall be at minimum 8 characters in length (see
+          [RFC 3414] section 11.2). </para>
       <para>A device shall support the security level authPriv. A client should configure the initial
           user with authPriv, since it is the only level that provides both authentication and privacy.
           A device may in addition support the security levels authNoPriv and noAuthNoPriv.</para>
@@ -5634,17 +5630,17 @@ onvif://www.onvif.org/name/ARV-453
         <para>The following privacy protocols should be supported:</para>
         <itemizedlist>
           <listitem>
-            <para>CFB-AES-192 – As specified in [draft-blumenthal-aes-usm-04] (OID as defined by [ESO-CONSORTIUM-MIB]: <literal>usmAESCfb192PrivProtocol</literal>, <literal>1.3.6.1.4.1.14832.1.3</literal>). The privacy key length is 24 octets. This cipher provides a higher security margin than CFB-AES-128 and is suitable for deployments requiring stronger confidentiality guarantees.</para>
+            <para>CFB-AES-192 – AES in CFB128 mode with a 192-bit key. The IV and the msgPrivacyParameters are constructed as specified in [RFC 3826] section 3.1.2.1, and the first 24 octets of the localized key are used as the AES key (OID: <literal>usmAESCfb192PrivProtocol</literal>, <literal>1.3.6.1.4.1.14832.1.3</literal>). The privacy key length is 24 octets. This cipher provides a higher security margin than CFB-AES-128 and is suitable for deployments requiring stronger confidentiality guarantees.</para>
           </listitem>
           <listitem>
-            <para>CFB-AES-256 – As specified in [draft-blumenthal-aes-usm-04] (OID as defined by [ESO-CONSORTIUM-MIB]: <literal>usmAESCfb256PrivProtocol</literal>, <literal>1.3.6.1.4.1.14832.1.4</literal>). The privacy key length is 32 octets. This cipher provides the highest key strength among the supported privacy protocols and is recommended for security-sensitive deployments.</para>
+            <para>CFB-AES-256 – AES in CFB128 mode with a 256-bit key. The IV and the msgPrivacyParameters are constructed as specified in [RFC 3826] section 3.1.2.1, and the first 32 octets of the localized key are used as the AES key (OID: <literal>usmAESCfb256PrivProtocol</literal>, <literal>1.3.6.1.4.1.14832.1.4</literal>). The privacy key length is 32 octets. This cipher provides the highest key strength among the supported privacy protocols and is recommended for security-sensitive deployments.</para>
           </listitem>
         </itemizedlist>
         <para>
-          The OIDs of CFB-AES-192 and CFB-AES-256 are enterprise OIDs and are not registered by IANA.
+          CFB-AES-192 and CFB-AES-256 are not standardized in an IETF RFC. Their OIDs are enterprise OIDs and are not registered by IANA. See [draft-blumenthal-aes-usm-04] and [ESO-CONSORTIUM-MIB] in the Bibliography for background.
         </para>
         <para>
-          The localized privacy key shall be derived from the privacy password using the hash algorithm of the configured authentication protocol. The first 16, 24 or 32 octets of the localized key are used as the privacy key, see [RFC 3826] section 3.1.2.1 and [draft-blumenthal-aes-usm-04] section 3.1.2.2. The localized privacy key is at least 32 octets long, so no key extension is needed.
+          The localized privacy key shall be derived from the privacy password using the hash algorithm of the configured authentication protocol. The first 16, 24 or 32 octets of the localized key are used as the AES key for CFB-AES-128, CFB-AES-192 and CFB-AES-256 respectively, see [RFC 3826] section 3.1.2.1. The localized privacy key is at least 32 octets long, so the key extension described in [draft-blumenthal-aes-usm-04] section 3.1.2.1 is not needed.
         </para>
         <para>
           The corresponding tds:SNMPPrivacyProtocol enumeration values are <literal>CFB_AES_128</literal>, <literal>CFB_AES_192</literal>, and <literal>CFB_AES_256</literal>.
@@ -9262,6 +9258,10 @@ http://www.onvif.org/ver10/tev/topicExpression/ConcreteSet
     <para>[ONVIF Analytics] ONVIF Analytics Service Specification</para>
     <para>WS-I, Basic Profile Version 2.0 – Working Group Draft, C. Ferris (Ed), A. Karmarkar (Ed) and  P. Yendluri (Ed), October 2007.</para>
     <para role="reference">[<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.ws-i.org/Profiles/BasicProfile-2_0(WGD).html"/></para>
+    <para>[draft-blumenthal-aes-usm-04] The AES Cipher Algorithm in the SNMP's User-based Security Model, Internet-Draft, October 2002 (expired).</para>
+    <para role="reference">[<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://datatracker.ietf.org/doc/html/draft-blumenthal-aes-usm-04"/>]</para>
+    <para>[ESO-CONSORTIUM-MIB] ESO Consortium Enterprise MIB</para>
+    <para role="reference">[<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://www.snmp.com/eso/esoConsortiumMIB.txt"/>]</para>
   </appendix>
   <appendix xml:id="title_xch_2yd_rmb">
     <title>Example for GetServices Response with capabilities</title>
