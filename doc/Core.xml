@@ -613,6 +613,18 @@
     <para role="reference">&lt; <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://earth-info.nga.mil/GandG/publications/tr8350.2/tr8350_2.html"></link>&gt;</para>
     <para>JSON-LD 1.1 A JSON-based Serialization for Linked Data</para>
     <para role="reference">&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://json-ld.org/spec/latest/json-ld/"></link>&gt;</para>
+    <para>RFC 3410, Introduction and Applicability Statements for Internet-Standard Management Framework</para>
+    <para role="reference">&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://datatracker.ietf.org/doc/html/rfc3410"></link>&gt;</para>
+    <para>RFC 3411, An Architecture for Describing Simple Network Management Protocol (SNMP) Management Frameworks</para>
+    <para role="reference">&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://datatracker.ietf.org/doc/html/rfc3411"></link>&gt;</para>
+    <para>RFC 3414, User-based Security Model (USM) for version 3 of the Simple Network Management Protocol (SNMPv3)</para>
+    <para role="reference">&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://datatracker.ietf.org/doc/html/rfc3414"></link>&gt;</para>
+    <para>RFC 3415, View-based Access Control Model (VACM) for the Simple Network Management Protocol (SNMP)</para>
+    <para role="reference">&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://datatracker.ietf.org/doc/html/rfc3415"></link>&gt;</para>
+    <para>RFC 3826, The Advanced Encryption Standard (AES) Cipher Algorithm in the SNMP User-based Security Model</para>
+    <para role="reference">&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://datatracker.ietf.org/doc/html/rfc3826"></link>&gt;</para>
+    <para>RFC 7860, HMAC-SHA-2 Authentication Protocols in the User-Based Security Model (USM) for SNMPv3</para>
+    <para role="reference">&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://datatracker.ietf.org/doc/html/rfc7860"></link>&gt;</para>
   </chapter>
   <chapter>
     <title>Terms and Definitions</title>
@@ -976,6 +988,14 @@
               </entry>
               <entry valign="middle">
                 <para>Security Assertion Markup Language </para>
+              </entry>
+            </row>
+             <row>
+              <entry valign="middle">
+                <para>SNMP</para>
+              </entry>
+              <entry valign="middle">
+                <para>Simple Network Management Protocol </para>
               </entry>
             </row>
             <row>
@@ -1349,6 +1369,10 @@
       <section>
         <title>Storage configuration</title>
         <para>Storage configuration data contains the configuration data related to storage (DAS, NAS, CDMI). For example, CDMI client configuration data contains the server address and user credential information for a CDMI server. An ONVIF Device can connect to CDMI Server via standard CDMI protocol, for example, to store and read device configuration data, archive alarm video, export video, etc.  </para>
+      </section>
+      <section>
+        <title>SNMP configuration</title>
+        <para>The SNMP configuration commands allow a client to enable or disable the SNMPv3 service of a device and to set up its initial SNMPv3 user, see Section <xref linkend="s.snmp_extension"/>. Only SNMPv3 is supported.</para>
       </section>
     </section>
     <section>
@@ -3053,7 +3077,7 @@ onvif://www.onvif.org/name/ARV-453
               </thead>
               <tbody valign="top">
                 <row>
-                  <entry morerows="8">
+                  <entry morerows="12">
                     <para>Network</para>
                   </entry>
                   <entry>
@@ -3125,6 +3149,38 @@ onvif://www.onvif.org/name/ARV-453
                   </entry>
                   <entry>
                     <para>Indicates support for Stateful IPv6 DHCP.</para>
+                  </entry>
+                </row>
+                <row>
+                  <entry>
+                    <para>SNMP</para>
+                  </entry>
+                  <entry>
+                    <para>Indicates if the device supports SNMP Device Management Extension with service configuration and initial user setup as specified in Section <xref linkend="s.snmp_extension"/>. </para>
+                  </entry>
+                </row>
+                 <row>
+                  <entry>
+                    <para>SNMPSecurityLevels</para>
+                  </entry>
+                  <entry>
+                    <para>Enumerates the supported SNMP security levels. As defined in <literal>tds:SNMPSecurityLevel</literal>.</para>
+                  </entry>
+                </row>
+                <row>
+                  <entry>
+                    <para>SNMPAuthenticationProtocols</para>
+                  </entry>
+                  <entry>
+                    <para>Enumerates the supported SNMP authentication protocols. As defined in <literal>tds:SNMPAuthenticationProtocol</literal>.</para>
+                  </entry>
+                </row>
+                <row>
+                  <entry>
+                    <para>SNMPPrivacyProtocols</para>
+                  </entry>
+                  <entry>
+                    <para>Enumerates the supported SNMP privacy protocols. As defined in <literal>tds:SNMPPrivacyProtocol</literal>.</para>
                   </entry>
                 </row>
                 <row>
@@ -5471,6 +5527,200 @@ onvif://www.onvif.org/name/ARV-453
         </variablelist>
       </section>
     </section>
+
+  <section xml:id="s.snmp_extension">
+    <title>SNMP Configuration</title>
+    <para>This section defines a feature extension to the Device Management Service for SNMPv3
+        support as specified in [RFC 3410] and related standards. Only SNMPv3 is within the scope of
+        this extension. A device supporting this extension shall indicate its capability via the
+        SNMP flag in the DeviceServiceCapabilities (see Section <xref linkend="_Ref468447902"
+        />).</para>
+    <section xml:id="s.snmp_service_control">
+      <title>SNMP Service Control</title>
+      <para>The SNMP service shall be disabled by default. When enabled, the device shall start to
+          listen for commands and queries on the configured SNMP port. </para>
+      <para>The initial user is the SNMPv3 USM user defined through the SetSNMPConfiguration command. It
+          is intended for bootstrapping: further users can be managed with the means defined by SNMPv3
+          itself. The initial user shall therefore have read and write access to the USM user table
+          ([RFC 3414]) and the VACM tables ([RFC 3415]) of the device. The user parameters are
+          InitialUserName, SecurityLevel, AuthenticationProtocol, AuthenticationPassword,
+          PrivacyProtocol and PrivacyPassword. A SetSNMPConfiguration request that contains user
+          parameters replaces the initial user. Users that were added by other means are not affected
+          by such a request. Whether and how the initial user can be changed by other means is outside
+          the scope of this specification; GetSNMPConfiguration reports the initial user as last set
+          with SetSNMPConfiguration and is not required to reflect changes made by other means. The SNMP
+          configuration shall be persistent (remains after a device reboots).</para>
+
+      <section xml:id="op.GetSNMPConfiguration">
+        <title>GetSNMPConfiguration</title>
+        <para>This operation retrieves the current SNMPv3 service configuration from a device. A device that signals support for SNMP via the SNMP capability shall support the GetSNMPConfiguration command. Furthermore a device shall not return the credentials (passwords) in the reply.</para>
+        <para>If the service is disabled, the response shall only contain Enabled. If the service is enabled, the response shall contain Enabled, EngineID, ListeningPort, InitialUserName and SecurityLevel, and AuthenticationProtocol and PrivacyProtocol as applicable to the security level. The SNMP engine ID (snmpEngineID) is assigned by the device and cannot be configured by a client. The device shall keep the engine ID unchanged while the service is enabled, including across reboots. The device may assign a new engine ID when the service is enabled after having been disabled, and after a factory default.</para>
+        <variablelist role="op">
+          <varlistentry>
+            <term>request</term>
+            <listitem>
+              <para role="text">This is an empty message.</para>
+            </listitem>
+          </varlistentry>
+          <varlistentry>
+            <term>response</term>
+            <listitem>
+              <para role="param">Enabled [xs:boolean]</para>
+              <para role="text">Indicates if the SNMP service is currently enabled on the device.</para>
+              <para role="param">EngineID - optional [xs:hexBinary]</para>
+              <para role="text">The SNMP engine ID of the device as defined in [RFC 3411], 5 to 32 octets.</para>
+              <para role="param">ListeningPort - optional [xs:int]</para>
+              <para role="text">The UDP port number on which the SNMP agent is listening.</para>
+              <para role="param">InitialUserName - optional [xs:string]</para>
+              <para role="text">The user name of the initial SNMPv3 USM user.</para>
+              <para role="param">SecurityLevel - optional [xs:string]</para>
+              <para role="text">The security level of the initial user, see tds:SNMPSecurityLevel for possible values.</para>
+              <para role="param">AuthenticationProtocol - optional [xs:string]</para>
+              <para role="text">The authentication protocol of the initial user, see tds:SNMPAuthenticationProtocol for possible values. Only returned if the security level is authNoPriv or authPriv.</para>
+              <para role="param">PrivacyProtocol - optional [xs:string]</para>
+              <para role="text">The privacy protocol of the initial user, see tds:SNMPPrivacyProtocol for possible values. Only returned if the security level is authPriv.</para>
+            </listitem>
+          </varlistentry>
+          <varlistentry>
+            <term>faults</term>
+            <listitem>
+              <para role="text">No command specific faults defined.</para>
+            </listitem>
+          </varlistentry>
+          <varlistentry>
+            <term>access class</term>
+            <listitem>
+              <para role="access">READ_SYSTEM</para>
+            </listitem>
+          </varlistentry>
+        </variablelist>
+      </section>
+
+      <section xml:id="op.SetSNMPConfiguration">
+        <title>SetSNMPConfiguration</title>
+        <para>This operation configures the SNMPv3 service on a device. A device that signals support for SNMP via the SNMP capability shall support the SetSNMPConfiguration command.</para>
+        <para>If Enabled is true, ListeningPort and the initial user may be set when the service goes from disabled to enabled, or updated while the service is already enabled. The initial user is required when the service goes from disabled to enabled. Whenever the initial user is set, InitialUserName and all parameters required for the chosen SecurityLevel shall be supplied together in the same request.</para>
+        <para>The request contains passwords. A client should therefore invoke this operation over TLS, see Section <xref linkend="_Ref208379139"/>.</para>
+        <para>If Enabled is false, the service is disabled and all stored configuration, including users and derived keys, is cleared. All other parameters in the request shall be ignored.</para>
+        <para>The SNMP engine ID cannot be configured by a client; an EngineID element in the request shall be ignored by the device. Either all parameters are applied successfully or a fault message shall be returned and no configuration shall be changed.</para>
+        <variablelist role="op">
+          <varlistentry>
+            <term>request</term>
+            <listitem>
+              <para role="param">Enabled [xs:boolean]</para>
+              <para role="text">True to enable the SNMPv3 service with the parameters provided in this request, false to disable the service and remove all stored SNMPv3 configuration.</para>
+              <para role="param">ListeningPort - optional [xs:int]</para>
+              <para role="text">The UDP port number for the SNMP agent. Valid port range is 1–65535. If omitted when the service goes from disabled to enabled, port 161 shall be used. If omitted while the service is enabled, the port is unchanged.</para>
+              <para role="param">InitialUserName - optional [xs:string]</para>
+              <para role="text">The user name of the initial SNMPv3 USM user, maximum 32 octets as required by USM. Required when the service goes from disabled to enabled and whenever any other user parameter is present.</para>
+              <para role="param">SecurityLevel - optional [xs:string]</para>
+              <para role="text">The security level of the initial user, see tds:SNMPSecurityLevel for possible values. Required when the service goes from disabled to enabled and whenever any other user parameter is present.</para>
+              <para role="param">AuthenticationProtocol - optional [xs:string]</para>
+              <para role="text">The authentication protocol of the initial user, see tds:SNMPAuthenticationProtocol for possible values. Required if SecurityLevel is authNoPriv or authPriv and shall not be present if SecurityLevel is noAuthNoPriv.</para>
+              <para role="param">AuthenticationPassword - optional [xs:string]</para>
+              <para role="text">The authentication password of the initial user, minimum 8 characters (see [RFC 3414] section 11.2). Required if SecurityLevel is authNoPriv or authPriv and shall not be present if SecurityLevel is noAuthNoPriv. The device shall derive and localize the authentication key from this password as specified in Section <xref linkend="s.snmp_security_parameter_configuration"/>.</para>
+              <para role="param">PrivacyProtocol - optional [xs:string]</para>
+              <para role="text">The privacy protocol of the initial user, see tds:SNMPPrivacyProtocol for possible values. Required if SecurityLevel is authPriv and shall not be present if SecurityLevel is noAuthNoPriv or authNoPriv.</para>
+              <para role="param">PrivacyPassword - optional [xs:string]</para>
+              <para role="text">The privacy password of the initial user, minimum 8 characters (see [RFC 3414] section 11.2). Required if SecurityLevel is authPriv and shall not be present if SecurityLevel is noAuthNoPriv or authNoPriv. The device shall derive and localize the privacy key from this password as specified in Section <xref linkend="s.snmp_security_parameter_configuration"/>.</para>
+            </listitem>
+          </varlistentry>
+          <varlistentry>
+            <term>response</term>
+            <listitem>
+              <para role="text">This is an empty message.</para>
+            </listitem>
+          </varlistentry>
+          <varlistentry>
+            <term>faults</term>
+            <listitem>
+              <para role="param">env:Sender - ter:InvalidArgVal - ter:InvalidSNMPPort</para>
+              <para role="text">The provided ListeningPort is outside the valid range or is
+                  otherwise unusable, for example because it is already in use.</para>
+              <para role="param">env:Sender - ter:InvalidArgVal - ter:InvalidSNMPConfig</para>
+              <para role="text">The user configuration is incomplete or invalid, for example the
+                  user name is too long, a password is too short, a SecurityLevel,
+                  AuthenticationProtocol or PrivacyProtocol is not supported by the device, or a
+                  parameter is present that does not apply to the SecurityLevel.</para>
+            </listitem>
+          </varlistentry>
+          <varlistentry>
+            <term>access class</term>
+            <listitem>
+              <para role="access">WRITE_SYSTEM</para>
+            </listitem>
+          </varlistentry>
+        </variablelist>
+      </section>
+    </section>
+
+    <section xml:id="s.snmp_security_parameter_configuration">
+      <title>Security Parameter Configuration</title>
+      <para>This section details the requirements for authentication and privacy protocols supported
+          by the SNMP extension. When an initial user is created or updated via the
+          SetSNMPConfiguration command, the device shall securely store localized keys
+          and apply them according to the specified security level. The device shall derive
+          keys from plain text passwords using the password-to-key algorithm of [RFC 3414]
+          Appendix A, with the hash function replaced by the SHA-2 hash function of the
+          authentication protocol as specified in [RFC 7860] section 9.3. The device shall then
+          localize the derived keys using its engine ID per [RFC 3414] section 2.6 and [RFC 7860]
+          section 5. The device shall store only the localized keys and shall not retain the plain
+          text passwords. Passwords shall be at minimum 8 characters in length (see
+          [RFC 3414] section 11.2). </para>
+      <para>A device shall support the security level authPriv. A client should configure the initial
+          user with authPriv, since it is the only level that provides both authentication and privacy.
+          A device may in addition support the security levels authNoPriv and noAuthNoPriv.</para>
+      <section xml:id="s.snmp_auth_protocols">
+        <title>Authentication Protocols</title>
+        <para>The following authentication algorithm shall be supported:</para>
+        <itemizedlist>
+          <listitem>
+            <para>HMAC-SHA-256 – As specified in [RFC 7860] (OID: <literal>usmHMAC192SHA256AuthProtocol</literal>, <literal>1.3.6.1.6.3.10.1.1.5</literal>). The authentication key length is 32 octets.</para>
+          </listitem>
+        </itemizedlist>
+        <para>The following authentication algorithms should be supported:</para>
+        <itemizedlist>
+          <listitem>
+            <para>HMAC-SHA-384 – As specified in [RFC 7860] (OID: <literal>usmHMAC256SHA384AuthProtocol</literal>, <literal>1.3.6.1.6.3.10.1.1.6</literal>). The authentication key length is 48 octets.</para>
+          </listitem>
+          <listitem>
+            <para>HMAC-SHA-512 – As specified in [RFC 7860] (OID: <literal>usmHMAC384SHA512AuthProtocol</literal>, <literal>1.3.6.1.6.3.10.1.1.7</literal>). The authentication key length is 64 octets.</para>
+          </listitem>
+        </itemizedlist>
+        <para>
+          The corresponding tds:SNMPAuthenticationProtocol enumeration values are <literal>HMAC_SHA_256</literal>, <literal>HMAC_SHA_384</literal>, and <literal>HMAC_SHA_512</literal>.
+        </para>
+      </section>
+      <section xml:id="s.snmp_priv_protocols">
+        <title>Privacy Protocols</title>
+        <para>The following privacy protocol shall be supported:</para>
+        <itemizedlist>
+          <listitem>
+            <para>CFB-AES-128 – As specified in [RFC 3826] (OID: <literal>usmAesCfb128Protocol</literal>, <literal>1.3.6.1.6.3.10.1.2.4</literal>). The privacy key length is 16 octets.</para>
+          </listitem>
+        </itemizedlist>
+        <para>The following privacy protocols should be supported:</para>
+        <itemizedlist>
+          <listitem>
+            <para>CFB-AES-192 – AES in CFB128 mode with a 192-bit key. The IV and the msgPrivacyParameters are constructed as specified in [RFC 3826] section 3.1.2.1, and the first 24 octets of the localized key are used as the AES key (OID: <literal>usmAESCfb192PrivProtocol</literal>, <literal>1.3.6.1.4.1.14832.1.3</literal>). The privacy key length is 24 octets. This cipher provides a higher security margin than CFB-AES-128 and is suitable for deployments requiring stronger confidentiality guarantees.</para>
+          </listitem>
+          <listitem>
+            <para>CFB-AES-256 – AES in CFB128 mode with a 256-bit key. The IV and the msgPrivacyParameters are constructed as specified in [RFC 3826] section 3.1.2.1, and the first 32 octets of the localized key are used as the AES key (OID: <literal>usmAESCfb256PrivProtocol</literal>, <literal>1.3.6.1.4.1.14832.1.4</literal>). The privacy key length is 32 octets. This cipher provides the highest key strength among the supported privacy protocols and is recommended for security-sensitive deployments.</para>
+          </listitem>
+        </itemizedlist>
+        <para>
+          CFB-AES-192 and CFB-AES-256 are not standardized in an IETF RFC. Their OIDs are enterprise OIDs and are not registered by IANA. See [draft-blumenthal-aes-usm-04] and [ESO-CONSORTIUM-MIB] in the Bibliography for background.
+        </para>
+        <para>
+          The localized privacy key shall be derived from the privacy password using the hash algorithm of the configured authentication protocol. The first 16, 24 or 32 octets of the localized key are used as the AES key for CFB-AES-128, CFB-AES-192 and CFB-AES-256 respectively, see [RFC 3826] section 3.1.2.1. The localized privacy key is at least 32 octets long, so the key extension described in [draft-blumenthal-aes-usm-04] section 3.1.2.1 is not needed.
+        </para>
+        <para>
+          The corresponding tds:SNMPPrivacyProtocol enumeration values are <literal>CFB_AES_128</literal>, <literal>CFB_AES_192</literal>, and <literal>CFB_AES_256</literal>.
+        </para>
+      </section>
+    </section>
+  </section>
+
     <section xml:id="_Ref474427788">
       <title>Security</title>
       <para>This section contains a set of security management operations. Such operations are sensitive to network attacks and shall be protected using appropriate authorization levels in order not to compromise the device.</para>
@@ -9393,6 +9643,10 @@ http://www.onvif.org/ver10/tev/topicExpression/ConcreteSet
     <para>[ONVIF Analytics] ONVIF Analytics Service Specification</para>
     <para>WS-I, Basic Profile Version 2.0 – Working Group Draft, C. Ferris (Ed), A. Karmarkar (Ed) and  P. Yendluri (Ed), October 2007.</para>
     <para role="reference">[<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.ws-i.org/Profiles/BasicProfile-2_0(WGD).html"/></para>
+    <para>[draft-blumenthal-aes-usm-04] The AES Cipher Algorithm in the SNMP's User-based Security Model, Internet-Draft, October 2002 (expired).</para>
+    <para role="reference">[<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://datatracker.ietf.org/doc/html/draft-blumenthal-aes-usm-04"/>]</para>
+    <para>[ESO-CONSORTIUM-MIB] ESO Consortium Enterprise MIB</para>
+    <para role="reference">[<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://www.snmp.com/eso/esoConsortiumMIB.txt"/>]</para>
   </appendix>
   <appendix xml:id="title_xch_2yd_rmb">
     <title>Example for GetServices Response with capabilities</title>
