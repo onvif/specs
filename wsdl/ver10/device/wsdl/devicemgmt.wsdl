@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?xml-stylesheet type="text/xsl" href="../../../ver20/util/onvif-wsdl-viewer.xsl"?>
 <!--
-Copyright (c) 2008-2025 by ONVIF: Open Network Video Interface Forum. All rights reserved.
+Copyright (c) 2008-2026 by ONVIF: Open Network Video Interface Forum. All rights reserved.
 
 Recipients of this document may copy, distribute, publish, or display this document so long as this copyright notice, license and disclaimer are retained with all copies of the document. No license is granted to modify this document.
 
@@ -10,7 +10,7 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 -->
 <wsdl:definitions xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap12/" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:tds="http://www.onvif.org/ver10/device/wsdl" targetNamespace="http://www.onvif.org/ver10/device/wsdl">
 	<wsdl:types>
-		<xs:schema targetNamespace="http://www.onvif.org/ver10/device/wsdl" xmlns:tt="http://www.onvif.org/ver10/schema" xmlns:tds="http://www.onvif.org/ver10/device/wsdl" elementFormDefault="qualified" version="25.06">
+		<xs:schema targetNamespace="http://www.onvif.org/ver10/device/wsdl" xmlns:tt="http://www.onvif.org/ver10/schema" xmlns:tds="http://www.onvif.org/ver10/device/wsdl" elementFormDefault="qualified" version="26.06">
 			<xs:import namespace="http://www.onvif.org/ver10/schema" schemaLocation="../../../ver10/schema/onvif.xsd"/>
 			<!--===============================-->
 			<xs:element name="GetServices">
@@ -292,6 +292,11 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
                     				<xs:documentation>Supported hashing algorithms as part of HTTP and RTSP Digest authentication.Example: MD5,SHA-256</xs:documentation>
 					</xs:annotation>
 				</xs:attribute>
+				<xs:attribute name="MaxUserRoles" type="xs:int">
+					<xs:annotation>
+						<xs:documentation>Whenever set to an integer greater than zero, it signals that the device supports editable user roles. It indicates the maximum number of editable user roles.</xs:documentation>
+					</xs:annotation>
+				</xs:attribute>
 				<xs:anyAttribute processContents="lax"/>
 			</xs:complexType>
 			<!--===============================-->
@@ -319,11 +324,6 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 				<xs:attribute name="SystemLogging" type="xs:boolean">
 					<xs:annotation>
 						<xs:documentation>Indicates support for retrieval of system logging through MTOM.</xs:documentation>
-					</xs:annotation>
-				</xs:attribute>
-				<xs:attribute name="FirmwareUpgrade" type="xs:boolean">
-					<xs:annotation>
-						<xs:documentation>Indicates support for firmware upgrade through MTOM.</xs:documentation>
 					</xs:annotation>
 				</xs:attribute>
 				<xs:attribute name="CloudFirmwareUpgrade" type="xs:boolean">
@@ -669,7 +669,7 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 					<xs:sequence>
 						<xs:element name="SupportInformation" type="tt:SupportInformation">
 							<xs:annotation>
-								<xs:documentation>Contains the arbitary device diagnostics information.</xs:documentation>
+								<xs:documentation>Contains the arbitrary device diagnostics information.</xs:documentation>
 							</xs:annotation>
 						</xs:element>
 					</xs:sequence>
@@ -993,6 +993,53 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 				</xs:complexType>
 			</xs:element>
 			<xs:element name="SetUserResponse">
+				<xs:complexType>
+					<xs:sequence>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<!--===============================-->
+			<xs:element name="GetUserRoles">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="UserRole" type="xs:string" minOccurs="0" maxOccurs="1">
+						</xs:element>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="GetUserRolesResponse">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="UserRole" type="tt:UserRole" minOccurs="0" maxOccurs="unbounded">
+						</xs:element>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<!--===============================-->
+			<xs:element name="SetUserRole">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="UserRole" type="tt:UserRole" minOccurs="1" maxOccurs="1">
+						</xs:element>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="SetUserRoleResponse">
+				<xs:complexType>
+					<xs:sequence>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<!--===============================-->
+			<xs:element name="DeleteUserRole">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="UserRole" type="xs:string" minOccurs="1" maxOccurs="1">
+						</xs:element>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="DeleteUserRoleResponse">
 				<xs:complexType>
 					<xs:sequence>
 					</xs:sequence>
@@ -2731,6 +2778,24 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 	<wsdl:message name="SetUserResponse">
 		<wsdl:part name="parameters" element="tds:SetUserResponse"/>
 	</wsdl:message>
+	<wsdl:message name="GetUserRolesRequest">
+		<wsdl:part name="parameters" element="tds:GetUserRoles"/>
+	</wsdl:message>
+	<wsdl:message name="GetUserRolesResponse">
+		<wsdl:part name="parameters" element="tds:GetUserRolesResponse"/>
+	</wsdl:message>
+	<wsdl:message name="SetUserRoleRequest">
+		<wsdl:part name="parameters" element="tds:SetUserRole"/>
+	</wsdl:message>
+	<wsdl:message name="SetUserRoleResponse">
+		<wsdl:part name="parameters" element="tds:SetUserRoleResponse"/>
+	</wsdl:message>
+	<wsdl:message name="DeleteUserRoleRequest">
+		<wsdl:part name="parameters" element="tds:DeleteUserRole"/>
+	</wsdl:message>
+	<wsdl:message name="DeleteUserRoleResponse">
+		<wsdl:part name="parameters" element="tds:DeleteUserRoleResponse"/>
+	</wsdl:message>
 	<wsdl:message name="GetWsdlUrlRequest">
 		<wsdl:part name="parameters" element="tds:GetWsdlUrl"/>
 	</wsdl:message>
@@ -3250,7 +3315,7 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 			<wsdl:output message="tds:GetSystemLogResponse"/>
 		</wsdl:operation>
 		<wsdl:operation name="GetSystemSupportInformation">
-			<wsdl:documentation>This operation gets arbitary device diagnostics information from the device.</wsdl:documentation>
+			<wsdl:documentation>This operation gets arbitrary device diagnostics information from the device.</wsdl:documentation>
 			<wsdl:input message="tds:GetSystemSupportInformationRequest"/>
 			<wsdl:output message="tds:GetSystemSupportInformationResponse"/>
 		</wsdl:operation>
@@ -3344,6 +3409,24 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 				endpoint reference.</wsdl:documentation>
 			<wsdl:input message="tds:GetEndpointReferenceRequest"/>
 			<wsdl:output message="tds:GetEndpointReferenceResponse"/>
+		</wsdl:operation>
+		<wsdl:operation name="GetUserRoles">
+			<wsdl:documentation>This operation returns the editable user levels configured in the device. Whenever an editable
+				user level is passed in the request, information only about that level is returned.</wsdl:documentation>
+			<wsdl:input message="tds:GetUserRolesRequest"/>
+			<wsdl:output message="tds:GetUserRolesResponse"/>
+		</wsdl:operation>
+		<wsdl:operation name="SetUserRole">
+			<wsdl:documentation>This operation configures an editable user level in the device. If the level
+				passed in UserRole already exists in the device, its configuration is overwritten. Otherwise,
+				a new editable user level is created.</wsdl:documentation>
+			<wsdl:input message="tds:SetUserRoleRequest"/>
+			<wsdl:output message="tds:SetUserRoleResponse"/>
+		</wsdl:operation>
+		<wsdl:operation name="DeleteUserRole">
+			<wsdl:documentation>This operation deletes an editable user level in the device.</wsdl:documentation>
+			<wsdl:input message="tds:DeleteUserRoleRequest"/>
+			<wsdl:output message="tds:DeleteUserRoleResponse"/>
 		</wsdl:operation>
 		<wsdl:operation name="GetRemoteUser">
 			<wsdl:documentation>This operation returns the configured remote user (if any). A device supporting remote user
@@ -3456,7 +3539,7 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 		<wsdl:operation name="SetHostname">
 			<wsdl:documentation>This operation sets the hostname on a device. It shall be possible to set the device hostname
 				configurations through the SetHostname command.<br/>
-				A device shall accept string formated according to RFC 1123 section 2.1 or alternatively to RFC 952, 
+				A device shall accept string formatted according to RFC 1123 section 2.1 or alternatively to RFC 952, 
 				other string shall be considered as invalid strings. 
 			</wsdl:documentation>
 			<wsdl:input message="tds:SetHostnameRequest"/>
@@ -3488,7 +3571,7 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 		<wsdl:operation name="SetNTP">
 			<wsdl:documentation>This operation sets the NTP settings on a device. If the device supports NTP, it shall be
 				possible to set the NTP server settings through the SetNTP command.<br/>
-				A device shall accept string formated according to RFC 1123 section 2.1 or alternatively to RFC 952, 
+				A device shall accept string formatted according to RFC 1123 section 2.1 or alternatively to RFC 952, 
 				other string shall be considered as invalid strings. <br/>
 				Changes to the NTP server list will not affect the clock mode DateTimeType. Use SetSystemDateAndTime to activate NTP operation.
 			</wsdl:documentation>
@@ -3698,9 +3781,9 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 					<li>Server reprograms itself using the uploaded image, then reboots.</li>
 				</ol>
 				If the firmware upgrade fails because the upgrade file was invalid, the HTTP POST response
-				shall be “415 Unsupported Media Type”. If the firmware upgrade fails due to an error at the
-				device, the HTTP POST response shall be “500 Internal Server Error”.<br/>
-				The value of the Content-Type header in the HTTP POST request shall be “application/octetstream”.</wsdl:documentation>
+				shall be "415 Unsupported Media Type". If the firmware upgrade fails due to an error at the
+				device, the HTTP POST response shall be "500 Internal Server Error".<br/>
+				The value of the Content-Type header in the HTTP POST request shall be "application/octetstream".</wsdl:documentation>
 			<wsdl:input message="tds:StartFirmwareUpgradeRequest"/>
 			<wsdl:output message="tds:StartFirmwareUpgradeResponse"/>
 		</wsdl:operation>
@@ -3736,9 +3819,9 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 					<li>Server applies the uploaded configuration, then reboots if necessary.</li>
 				</ol>
 				If the system restore fails because the uploaded file was invalid, the HTTP POST response
-				shall be “415 Unsupported Media Type”. If the system restore fails due to an error at the
-				device, the HTTP POST response shall be “500 Internal Server Error”.<br/>
-				The value of the Content-Type header in the HTTP POST request shall be “application/octetstream”.</wsdl:documentation>
+				shall be "415 Unsupported Media Type". If the system restore fails due to an error at the
+				device, the HTTP POST response shall be "500 Internal Server Error".<br/>
+				The value of the Content-Type header in the HTTP POST request shall be "application/octetstream".</wsdl:documentation>
 			<wsdl:input message="tds:StartSystemRestoreRequest"/>
 			<wsdl:output message="tds:StartSystemRestoreResponse"/>
 		</wsdl:operation>
@@ -3802,7 +3885,7 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 			<wsdl:output message="tds:DeleteGeoLocationResponse"/>
 		</wsdl:operation>
 		<wsdl:operation name="SetHashingAlgorithm">
-			<wsdl:documentation>
+		<wsdl:documentation>
 				This operation sets the hashing algorithm(s) used in HTTP and RTSP Digest Authentication.
 			</wsdl:documentation>
 			<wsdl:input message="tds:SetHashingAlgorithmRequest"/>
@@ -4154,6 +4237,33 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 				<soap:body use="literal"/>
 			</wsdl:output>
 		</wsdl:operation>
+		<wsdl:operation name="GetUserRoles">
+			<soap:operation soapAction="http://www.onvif.org/ver10/device/wsdl/GetUserRoles"/>
+			<wsdl:input>
+				<soap:body use="literal"/>
+			</wsdl:input>
+			<wsdl:output>
+				<soap:body use="literal"/>
+			</wsdl:output>
+		</wsdl:operation>
+		<wsdl:operation name="SetUserRole">
+			<soap:operation soapAction="http://www.onvif.org/ver10/device/wsdl/SetUserRole"/>
+			<wsdl:input>
+				<soap:body use="literal"/>
+			</wsdl:input>
+			<wsdl:output>
+				<soap:body use="literal"/>
+			</wsdl:output>
+		</wsdl:operation>
+		<wsdl:operation name="DeleteUserRole">
+			<soap:operation soapAction="http://www.onvif.org/ver10/device/wsdl/DeleteUserRole"/>
+			<wsdl:input>
+				<soap:body use="literal"/>
+			</wsdl:input>
+			<wsdl:output>
+				<soap:body use="literal"/>
+			</wsdl:output>
+		</wsdl:operation>
 		<wsdl:operation name="GetWsdlUrl">
 			<soap:operation soapAction="http://www.onvif.org/ver10/device/wsdl/GetWsdlUrl"/>
 			<wsdl:input>
@@ -4208,7 +4318,7 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 				<soap:body use="literal"/>
 			</wsdl:output>
 		</wsdl:operation>
-		<wsdl:operation name="GetAuthFailureWarningOptions">
+        	<wsdl:operation name="GetAuthFailureWarningOptions">
 			<soap:operation soapAction="http://www.onvif.org/ver10/device/wsdl/GetAuthFailureWarningOptions"/>
 			<wsdl:input>
 				<soap:body use="literal"/>
