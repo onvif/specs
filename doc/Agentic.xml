@@ -689,15 +689,25 @@
           <listitem>
             <para><code>agentic/enums</code>: the enumerations —
                 <code>AgenticEngineState</code>, <code>AccessClass</code>,
-                <code>DigestAlgorithm</code> and <code>SignatureAlgorithm</code>.</para>
+                <code>CanonicalizationAlgorithm</code>, <code>DigestAlgorithm</code> and
+                <code>SignatureAlgorithm</code>, together with the time enumerations
+                <code>DayOfWeek</code>, <code>MonthOfYear</code>, <code>TemporalUnit</code>,
+                <code>TRSIdentifier</code> and <code>IANATimeZoneIdentifier</code>.</para>
           </listitem>
           <listitem>
-            <para><code>agentic/time</code>: <code>Time</code> and its concrete forms,
-                <code>ISO8601Timestamp</code> and <code>ISO8601Interval</code>, together with the
-              three types that hold the lexical form of a temporal value —
-                <code>Iso8601Instant</code>, <code>Iso8601UtcInstant</code> and
-                <code>Iso8601IntervalString</code>. Every constraint on the form of an instant or
-              of an interval is declared in this module and nowhere else.</para>
+            <para><code>agentic/time</code>: the abstract root <code>Time</code> and, beneath it,
+              the classes of the W3C OWL-Time ontology — <code>TemporalEntity</code> with
+                <code>Instant</code>, <code>Interval</code>, <code>ProperInterval</code> and
+                <code>DateTimeInterval</code>; <code>TemporalPosition</code> with
+                <code>TimePosition</code>, <code>GeneralDateTimeDescription</code> and
+                <code>DateTimeDescription</code>; <code>TemporalDuration</code> with
+                <code>Duration</code>, <code>GeneralDurationDescription</code> and
+                <code>DurationDescription</code>; <code>TRS</code> with
+                <code>RegisteredTRS</code>; and <code>TimeZone</code> with
+                <code>IANATimeZone</code> — together with the two types that hold the lexical
+              form of an instant, <code>Iso8601Instant</code> and
+                <code>Iso8601UtcInstant</code>. Every constraint on the form of an instant is
+              declared in this module and nowhere else.</para>
           </listitem>
           <listitem>
             <para><code>agentic/signature</code>: the signing and integrity classes —
@@ -718,9 +728,8 @@
               <code>SOSAObservation</code>, <code>SOSAObservationResult</code>,
               <code>SOSAFeatureOfInterest</code>, <code>SOSAExtendedFeatureOfInterest</code>,
               <code>SOSAProcedure</code>, <code>SOSAObservableProperty</code>,
-              <code>SOSASensor</code>, and the OWL-Time classes
-              <code>SOSATemporalEntity</code>, <code>SOSAInstant</code> and
-              <code>SOSAInterval</code>. It is described in
+              and <code>SOSASensor</code>. Its temporal values use the OWL-Time classes of
+              <code>agentic/time</code>. It is described in
               <xref linkend="sec_sosaobservation"/>.</para>
           </listitem>
           <listitem>
@@ -2553,7 +2562,8 @@
       wire format (see <xref linkend="sec-jsonld"/>).</para>
     <para>The following figure shows the class hierarchy structure from which specialised metadata
       classes are derived. The remainder of this chapter defines and details the classes shown in
-      the figure.</para>
+      the figure, in five groups — the base, signature, time, SOSA and Tool classes — each introduced
+      with a partial view of the figure.</para>
     <figure xml:id="fig-metadata-class-hierarchy">
       <title>Metadata class hierarchy overview</title>
       <mediaobject>
@@ -2643,309 +2653,470 @@
         <code>SOSAObservation</code>.</para>
     </section>
 
-    <section xml:id="sec_information_item">
-      <title>InformationItem</title>
-      <para><code>InformationItem</code> is the abstract base container for any single unit of
-        information exchanged in the metadata model. It is intentionally generic so that different
-        semantic categories can reuse the same trust and context fields. In this specification,
-        <code>InformationItem</code> is specialised by the abstract <code>Observation</code> base,
-        by <code>Assessment</code>, which interprets information items, and by
-        <code>ObservationsCollection</code>, which groups observations for reference.</para>
-      <para>Each <code>InformationItem</code> carries an <code>id</code> uniquely identifying the
-        item, as specified in <xref linkend="sec_object_identifiers"/>; a mandatory
-        <code>confidence</code> value between 0.0 and 1.0 inclusive; and a mandatory
-        <code>provenance</code> field describing the origin or producer. An
-        <code>Assessment</code> additionally carries <code>productionTime</code>. A
-        <code>SOSAObservation</code> instead uses <code>phenomenonTime</code> and
-        <code>resultTime</code> to distinguish when its result applies from when it was completed.</para>
-      <para>An <code>InformationItem</code> does not carry a signature of its own. Integrity,
-        authenticity, and non-repudiation are provided at envelope level, as specified in <xref
-          linkend="sec_information_envelope"/>: an item that requires such protection shall be
-        conveyed inside an <code>InformationEnvelope</code>. This does not mean that the item is
-        protected only collectively: when the envelope is signed with the profile defined in <xref
-          linkend="sec_onvif_signature"/>, each enclosed item is covered by its own digest, bound
-        to its <code>id</code>. What is signed once is the envelope; what is verifiable
-        individually is the item.</para>
-    </section>
+    <section xml:id="sec_base_classes">
+      <title>Base classes</title>
+      <para>The base classes define the information items, the envelope that conveys and signs them,
+        and the abstract roots that the other groups of classes specialise. They are shown in the
+        following figure.</para>
+      <figure xml:id="fig-metadata-base">
+        <title>Base classes</title>
+        <mediaobject>
+          <imageobject>
+            <imagedata fileref="media/Agentic/classes_base.png" contentwidth="140mm"/>
+          </imageobject>
+        </mediaobject>
+      </figure>
 
-    <section xml:id="sec_information_envelope">
-      <title>InformationEnvelope</title>
-      <para><code>InformationEnvelope</code> is an optional container used to group one or more
-        <code>InformationItem</code> instances and apply a single signature to the grouped
-        content. It is the only place in this model where a signature is applied: individual
-        information items are not signed.</para>
-      <para>The envelope-level signature is itself optional. Signing one envelope rather than each
-        enclosed item keeps the signing workload independent of the number of items, which matters
-        on devices with constrained cryptographic acceleration resources, while still providing
-        integrity, authenticity, and non-repudiation coverage for all enclosed
-        <code>InformationItem</code> instances.</para>
-      <para>An <code>InformationEnvelope</code> carries the two mandatory JSON-LD keywords
-        <code>@context</code> and <code>@type</code>, as specified in <xref
-        linkend="sec_context_and_type_annotations"/>, an <code>id</code>, as specified in <xref
-        linkend="sec_object_identifiers"/>, the mandatory list of enclosed <code>items</code>, an
-        optional list of <code>hashes</code>, required when a <code>signature</code> is present,
-        and the optional <code>signature</code>.</para>
-      <para>The two keywords are fields of the envelope and not of the delivery that carried it.
-        <code>@context</code> is the inline context derived from the modules represented in the
-        payload, as specified in <xref linkend="sec_context_and_type_annotations"/>;
-        <code>@type</code> has the value <code>onvif:InformationEnvelope</code>. The envelope
-        carries them because it is the outermost object of a payload and nothing encloses it that
-        could state what it is.</para>
-      <para>The <code>hashes</code> field holds one <code>ItemDigest</code> per enclosed item, as
-        defined in <xref linkend="sec_item_digest"/>. The entries shall be sorted by their
-        <code>item</code> field in ascending order, comparing the canonical lowercase UUID strings
-        lexicographically. The ordering is normative because the digest of the envelope is computed
-        over the sequence of entries: without a fixed order, two parties holding identical content
-        would compute different digests. Sorting by identifier, rather than preserving the order in
-        which the items were produced, makes the result independent of the order in which the
-        device happened to assemble the envelope.</para>
-      <para>When a <code>signature</code> is present, <code>hashes</code> shall contain exactly
-        one <code>ItemDigest</code> for every enclosed item and shall not be empty. The identifier
-        in each digest shall identify an enclosed item, no identifier shall occur more than once,
-        and every enclosed item shall have a corresponding digest. An unsigned envelope may omit
-        <code>hashes</code>. The signature authenticates the digest list; comparing each digest
-        with its item is what establishes the integrity of the enclosed content.</para>
-    </section>
-
-    <section xml:id="sec_observation">
-      <title>Observation</title>
-      <para><code>Observation</code> is the abstract base class for a unit of information about
-        something observed. It adds no fields to <code>InformationItem</code> and does not prescribe
-        the model used to express an observation.</para>
-      <para>An observation reports what its producer observed and is never revised in place. Where
-        an endpoint later has better information about the same subject, it emits a further item and,
-        where applicable, an <code>Assessment</code> relating the items. An ONVIF Client shall not
-        expect an observation it has received to be superseded in place.</para>
-    </section>
-
-    <section xml:id="sec_sosaobservation">
-      <title>SOSAObservation</title>
-      <para><code>SOSAObservation</code> is the concrete SOSA model built on the abstract
-        <code>Observation</code> base. Its class URI is
-        <code>http://www.w3.org/ns/sosa/Observation</code>. A more specific class may specialise it
-        and constrain its result or other fields.</para>
-      <para>The mandatory <code>hasResult</code> field contains a concrete subclass of
-        <code>SOSAObservationResult</code>. The optional <code>featureOfInterest</code> and
-        <code>procedure</code> fields identify the entity and method through concrete subclasses of
-        <code>SOSAFeatureOfInterest</code> and <code>SOSAProcedure</code>. Their JSON property names
-        map to <code>sosa:hasFeatureOfInterest</code> and <code>sosa:usedProcedure</code>
-        respectively. <code>observedProperty</code> and <code>madeBySensor</code> identify the
-        property observed and the sensor, when supplied.</para>
-      <para><code>phenomenonTime</code> carries an inline or UUID-referenced OWL-Time instant or
-        interval describing when the result applies. <code>resultTime</code> is the instant when the
-        observation was completed. These times are distinct and neither is an
-        <code>InformationItem</code> production time. The observation does not carry
-        <code>observedSpace</code> or <code>supportedBy</code>; spatial context belongs to the
-        optional <code>space</code> of a <code>SOSAExtendedFeatureOfInterest</code>.</para>
-
-      <section xml:id="sec_observation_result">
-        <title>SOSAObservationResult</title>
-        <para><code>SOSAObservationResult</code> is an abstract container for what the observation
-          found. A concrete subclass describes the measured quantity, such as a plate reading, a
-          vehicle classification or a speed. A specialised observation may constrain
-          <code>hasResult</code> to its corresponding result class; otherwise the result object's
-          <code>@type</code> identifies its shape.</para>
-        <para>The result is nested and has no independent identifier or provenance. It is meaningful
-          only as the result of the observation that contains it.</para>
+      <section xml:id="sec_information_item">
+        <title>InformationItem</title>
+        <para><code>InformationItem</code> is the abstract base container for any single unit of
+          information exchanged in the metadata model. It is intentionally generic so that different
+          semantic categories can reuse the same trust and context fields. In this specification,
+          <code>InformationItem</code> is specialised by the abstract <code>Observation</code> base,
+          by <code>Assessment</code>, which interprets information items, and by
+          <code>ObservationsCollection</code>, which groups observations for reference.</para>
+        <para>Each <code>InformationItem</code> carries an <code>id</code> uniquely identifying the
+          item, as specified in <xref linkend="sec_object_identifiers"/>; a mandatory
+          <code>confidence</code> value between 0.0 and 1.0 inclusive; and a mandatory
+          <code>provenance</code> field describing the origin or producer. An
+          <code>Assessment</code> additionally carries <code>productionTime</code>. A
+          <code>SOSAObservation</code> instead uses <code>phenomenonTime</code> and
+          <code>resultTime</code> to distinguish when its result applies from when it was completed.</para>
+        <para>An <code>InformationItem</code> does not carry a signature of its own. Integrity,
+          authenticity, and non-repudiation are provided at envelope level, as specified in <xref
+            linkend="sec_information_envelope"/>: an item that requires such protection shall be
+          conveyed inside an <code>InformationEnvelope</code>. This does not mean that the item is
+          protected only collectively: when the envelope is signed with the profile defined in <xref
+            linkend="sec_onvif_signature"/>, each enclosed item is covered by its own digest, bound
+          to its <code>id</code>. What is signed once is the envelope; what is verifiable
+          individually is the item.</para>
       </section>
 
-      <section xml:id="sec_feature_of_interest">
-        <title>SOSAFeatureOfInterest</title>
-        <para><code>SOSAFeatureOfInterest</code> represents the real-world entity whose property is
-          observed. It is abstract: a module that supplies <code>featureOfInterest</code> shall define
-          or import a concrete subclass. The optional UUID <code>id</code> identifies the individual;
-          without it, the entity is anonymous.</para>
-        <para><code>SOSAExtendedFeatureOfInterest</code> is an abstract subclass that adds optional
-          <code>space</code>, whose value is a concrete <code>Location</code>. A feature's class
-          identifies its kind; its <code>space</code> describes where it is.</para>
+      <section xml:id="sec_information_envelope">
+        <title>InformationEnvelope</title>
+        <para><code>InformationEnvelope</code> is an optional container used to group one or more
+          <code>InformationItem</code> instances and apply a single signature to the grouped
+          content. It is the only place in this model where a signature is applied: individual
+          information items are not signed.</para>
+        <para>The envelope-level signature is itself optional. Signing one envelope rather than each
+          enclosed item keeps the signing workload independent of the number of items, which matters
+          on devices with constrained cryptographic acceleration resources, while still providing
+          integrity, authenticity, and non-repudiation coverage for all enclosed
+          <code>InformationItem</code> instances.</para>
+        <para>An <code>InformationEnvelope</code> carries the two mandatory JSON-LD keywords
+          <code>@context</code> and <code>@type</code>, as specified in <xref
+          linkend="sec_context_and_type_annotations"/>, an <code>id</code>, as specified in <xref
+          linkend="sec_object_identifiers"/>, the mandatory list of enclosed <code>items</code>, an
+          optional list of <code>hashes</code>, required when a <code>signature</code> is present,
+          and the optional <code>signature</code>.</para>
+        <para>The two keywords are fields of the envelope and not of the delivery that carried it.
+          <code>@context</code> is the inline context derived from the modules represented in the
+          payload, as specified in <xref linkend="sec_context_and_type_annotations"/>;
+          <code>@type</code> has the value <code>onvif:InformationEnvelope</code>. The envelope
+          carries them because it is the outermost object of a payload and nothing encloses it that
+          could state what it is.</para>
+        <para>The <code>hashes</code> field holds one <code>ItemDigest</code> per enclosed item, as
+          defined in <xref linkend="sec_item_digest"/>. The entries shall be sorted by their
+          <code>item</code> field in ascending order, comparing the canonical lowercase UUID strings
+          lexicographically. The ordering is normative because the digest of the envelope is computed
+          over the sequence of entries: without a fixed order, two parties holding identical content
+          would compute different digests. Sorting by identifier, rather than preserving the order in
+          which the items were produced, makes the result independent of the order in which the
+          device happened to assemble the envelope.</para>
+        <para>When a <code>signature</code> is present, <code>hashes</code> shall contain exactly
+          one <code>ItemDigest</code> for every enclosed item and shall not be empty. The identifier
+          in each digest shall identify an enclosed item, no identifier shall occur more than once,
+          and every enclosed item shall have a corresponding digest. An unsigned envelope may omit
+          <code>hashes</code>. The signature authenticates the digest list; comparing each digest
+          with its item is what establishes the integrity of the enclosed content.</para>
       </section>
 
-      <section xml:id="sec_procedure">
-        <title>SOSAProcedure</title>
-        <para><code>SOSAProcedure</code> represents the method by which an observation was produced.
-          It is abstract: a module that supplies <code>procedure</code> shall define or import a
-          concrete subclass. Its optional UUID <code>id</code> identifies a reusable procedure.</para>
+      <section xml:id="sec_item_digest">
+        <title>ItemDigest</title>
+        <para><code>ItemDigest</code> binds one digest to one information item. It carries the
+          following fields:</para>
+        <itemizedlist>
+          <listitem>
+            <para><emphasis>item</emphasis> (mandatory) — the UUID of the covered
+              <code>InformationItem</code>, equal to the <code>id</code> of that item.</para>
+          </listitem>
+          <listitem>
+            <para><emphasis>digest</emphasis> (mandatory) — the digest of the canonical form of
+              that item, encoded in base64 as defined in RFC 4648.</para>
+          </listitem>
+        </itemizedlist>
+        <para>The digest algorithm is not repeated in each entry: it is declared once, in the
+          <code>digestAlgorithm</code> field of the signature, and applies to every entry of the
+          list. The canonicalization scheme is likewise selected once in the signature and
+          applies to every item and to the signature configuration.</para>
       </section>
 
-      <section xml:id="sec_observable_property">
-        <title>SOSAObservableProperty</title>
-        <para><code>SOSAObservableProperty</code> is the abstract base for a property of the feature
-          of interest that an observation estimates or calculates. A module that supplies
-          <code>observedProperty</code> shall define or import a concrete subclass.</para>
+      <section xml:id="sec_signature_base">
+        <title>Signature</title>
+        <para><code>Signature</code> is the abstract class of the optional <code>signature</code>
+          field of <code>InformationEnvelope</code>. It carries the type designator
+          <code>@type</code> and an optional vendor extension point; its concrete profiles and the
+          classes they use are specified in <xref linkend="sec_signature_classes"/>.</para>
       </section>
 
-      <section xml:id="sec_derived_observation">
-        <title>Direct and derived observations</title>
-        <para>An observation may report a measurement made directly or a quantity computed from
-          measurements, such as a speed computed from positions and times. The SOSA observation
-          model does not provide a <code>supportedBy</code> field for recording source observations.
-          An <code>Assessment</code> instead cites the information items to which its external
-          criterion applies, as described in <xref linkend="sec_assessment"/>.</para>
+      <section xml:id="sec_observation">
+        <title>Observation</title>
+        <para><code>Observation</code> is the abstract base class for a unit of information about
+          something observed. It adds no fields to <code>InformationItem</code> and does not prescribe
+          the model used to express an observation.</para>
+        <para>An observation reports what its producer observed and is never revised in place. Where
+          an endpoint later has better information about the same subject, it emits a further item and,
+          where applicable, an <code>Assessment</code> relating the items. An ONVIF Client shall not
+          expect an observation it has received to be superseded in place.</para>
+      </section>
+
+      <section xml:id="sec_observations_collection">
+        <title>ObservationsCollection</title>
+        <para><code>ObservationsCollection</code> is a concrete <code>InformationItem</code> that
+          collects the identifiers of one or more observations, so that several observations can be
+          referenced at once. A field that would otherwise carry a long list of identifiers carries the
+          single identifier of the collection instead, and the collection can be cited again by a later
+          item without its members being repeated.</para>
+        <para>Its only field beyond those of an <code>InformationItem</code> is
+          <code>observations</code>, the identifiers of the collected observations, of which there shall
+          be at least one. The observations are referenced and not nested, by the rule of
+          <xref linkend="sec_object_identifiers"/>, and each identifier shall resolve to an observation
+          the ONVIF Client has already received.</para>
+        <para>A collection is a grouping and not a measurement: it is an <code>InformationItem</code>
+          and not an <code>Observation</code>, it states nothing about the physical world that its
+          members do not state, and it carries its own <code>id</code> and its own digest when conveyed
+          in a signed envelope.</para>
+      </section>
+
+      <section xml:id="sec_assessment">
+        <title>Assessment</title>
+        <para><code>Assessment</code> is an abstract <code>InformationItem</code> representing an
+          interpretation of one or more other information items, which it lists in
+          <code>supportedBy</code>. It does not measure the physical world: it judges what has already
+          been measured, by applying a criterion that the measurements do not themselves contain — a
+          provision of law, a rule on the admissibility or the sufficiency of evidence, an operational
+          policy.</para>
+        <para>This is what separates an assessment from the derived observation of
+          <xref linkend="sec_derived_observation"/>. Both cite other information items, but the result
+          of a derivation is obtained from the cited data by computation and restates the physical world
+          in other quantities, whereas the result of an assessment cannot be obtained from the cited
+          data at all without the criterion the assessment applies. A speed is a derived
+          <code>Observation</code>; the statement that the speed was unlawful, or that the evidence for
+          it is admissible, is an <code>Assessment</code>. Because an <code>InformationItem</code> can
+          itself be an <code>Observation</code> or an <code>Assessment</code>, or a combination of both,
+          assessments serve to convey richer information by synthesizing multiple supporting
+          items.</para>
+        <para>A criterion can change while the data do not. The same supporting items may therefore be
+          assessed differently by two assessments, or by a later assessment of the same kind applying a
+          criterion that has since changed, without any observation being revised and without the
+          earlier assessment being retracted. This is the same rule as in
+          <xref linkend="sec_observation"/>: items are never modified in place, and what supersedes an
+          earlier conclusion is a further item, not an edit.</para>
+        <para>The <code>supportedBy</code> field holds the <emphasis>identifiers</emphasis> of the
+          supporting items, not copies of them. An assessment therefore states which items it relies
+          on without reproducing their content. This keeps an assessment small regardless of how much
+          evidence supports it, allows several assessments to cite the same item without duplicating
+          it, and ensures that an item covered by a signature is digested exactly once. The field
+          admits any <code>InformationItem</code>, because a criterion can bear on an earlier
+          interpretation as much as on a measurement.</para>
+        <para>The <code>result</code> field holds the judgement reached, nested inside the assessment
+          and described in <xref linkend="sec_assessment_result"/>. The two fields divide the item
+          cleanly: <code>supportedBy</code> says what was judged, and <code>result</code> says what the
+          judgement was.</para>
+        <para>An <code>Assessment</code> is itself an <code>InformationItem</code>: it carries its own
+          <code>id</code> and, when conveyed in a signed envelope, is covered by its own digest.
+          Because the identifiers it cites are part of its canonical form, the signature over the
+          assessment also fixes the set of items it claims to be supported by.</para>
+
+        <section xml:id="sec_assessment_result">
+          <title>AssessmentResult</title>
+          <para><code>AssessmentResult</code> is the abstract container for the judgement an assessment
+            reached: the interpretation itself, as opposed to the items it was reached from, which the
+            assessment carries in <code>supportedBy</code>, or to the circumstances of the
+            interpretation, which it carries in <code>productionTime</code> and
+            <code>provenance</code>.</para>
+          <para>The class is abstract for the same reason <code>SOSAObservationResult</code> is, described in
+            <xref linkend="sec_observation_result"/>: there is nothing a generic judgement can state.
+            What a result contains depends entirely on the criterion applied — a speed compared against
+            a limit, a presence compared against an authorisation — so each concrete
+            <code>Assessment</code> is paired with a concrete subclass of <code>AssessmentResult</code>
+            describing its own kind of judgement. The pairing is one to one, and a concrete assessment
+            class shall declare the result class that belongs to it.</para>
+          <para>The result is nested inside the assessment and is not referenced by identifier. It is
+            not an information item of its own: it has no <code>id</code>, no
+            <code>productionTime</code> and no <code>provenance</code>, it cannot be cited in
+            <code>supportedBy</code>, and it is meaningless apart from the assessment that reached
+            it.</para>
+          <para>A result states what the criterion yielded, and states it by what it contains. The
+            existence of the item is already the affirmative conclusion: an ONVIF endpoint emits an
+            assessment where the criterion was met, so a result shall carry the quantities and the
+            references that make the conclusion checkable — the measured value, the threshold it was
+            compared against, the rule that fixed the threshold — and shall not carry a field whose only
+            content is that the conclusion was reached. An ONVIF Client shall not read the absence of an
+            assessment as an assessment to the contrary, since an ONVIF endpoint that was never asked to
+            apply the criterion, and one that applied it and found it unmet, are indistinguishable by
+            silence.</para>
+        </section>
+
+        <section xml:id="sec_support_graph_sanity_checks">
+          <title>Support graph sanity checks</title>
+          <para>To achieve robust and reliable parsers, the following sanity checks are required for
+            every item that cites other items. They apply to an <code>Assessment</code> through its
+            <code>supportedBy</code> field and to an <code>ObservationsCollection</code> through its
+            <code>observations</code> field; the item that carries the field is called the citing item
+            below, and the field itself the citing field:</para>
+          <orderedlist>
+            <listitem>
+              <para>Every identifier listed in the citing field shall resolve to an
+                    <code>InformationItem</code> the ONVIF Client has already received.</para>
+            </listitem>
+            <listitem>
+              <para>The class of the item an identifier resolves to, read from the <code>@type</code>
+                that item carries, shall be one the citing field admits: the <code>observations</code>
+                of an <code>ObservationsCollection</code> admits an <code>Observation</code>, as stated
+                in <xref linkend="sec_observations_collection"/>; the <code>supportedBy</code> of an
+                <code>Assessment</code> admits any <code>InformationItem</code>. This check is
+                referential and not structural, and is therefore not performed by the compiled schema:
+                the citing field carries the identifier of an item and not the item itself, as
+                <xref linkend="sec_compilation_to_json_schema"/> explains.</para>
+            </listitem>
+            <listitem>
+              <para>The graph formed by taking information items as nodes and the
+                <code>supportedBy</code> and <code>observations</code> references as edges shall be
+                directed and acyclic.</para>
+            </listitem>
+            <listitem>
+              <para>When an <code>Assessment</code> cites another <code>Assessment</code>, its
+                <code>productionTime</code> shall be more recent than that of the cited assessment.</para>
+            </listitem>
+            <listitem>
+              <para>Each citation chain shall terminate in one or more <code>Observation</code> items.
+                An <code>ObservationsCollection</code> reaches its members through its
+                <code>observations</code> field.</para>
+            </listitem>
+          </orderedlist>
+          <para>An ONVIF Client that receives an item citing an identifier it cannot resolve
+            shall not treat the citing item as invalid on that basis alone: the supporting item may
+            still be in transit, or may have been delivered on a stream the client did not subscribe
+            to. The client should defer evaluation until the reference can be resolved, and apply its
+            own policy if it never is.</para>
+        </section>
+      </section>
+
+      <section xml:id="sec_time_base">
+        <title>Time</title>
+        <para><code>Time</code> is the abstract root of the temporal classes of this model. It is
+          the type of the mandatory <code>productionTime</code> field of an <code>Assessment</code>,
+          which records when the assessment was produced, independent of the device system clock. It
+          carries the type designator <code>@type</code> and an optional vendor extension point (see
+          <xref linkend="sec_vendor_extensions"/>); its concrete subclasses, the classes of the W3C
+          OWL-Time ontology, are specified in <xref linkend="sec_time_classes"/>.</para>
+      </section>
+
+      <section xml:id="sec_location">
+        <title>Location</title>
+        <para><code>Location</code> is an abstract class that represents the spatial context of a
+          feature of interest. It is the type of the optional <code>space</code> field of
+          <code>SOSAExtendedFeatureOfInterest</code>; when present it shall be an instance of a
+          concrete subclass.</para>
+        <para>The class is abstract because a place can be given in two irreducibly different ways.
+          It can be given by the function it serves — an ambulance drop-off, a loading bay, a
+          pedestrian crossing — which is a name assigned when the site is commissioned and which says
+          what happens there but not where it is. Or it can be given by its geometry: a polygon in
+          image coordinates, a point in a geographic reference system, a volume in a building model.
+          Neither form can be derived from the other, and a class that tried to carry both would leave
+          an ONVIF Client unable to tell which of the two it had actually been given.</para>
+        <para>Concrete forms are introduced by a future revision of this specification or by a vendor
+          extension, and either form may be added without any change to
+          <code>SOSAObservation</code>. An
+          ONVIF Client shall therefore select its handling from the concrete type of the received
+          object, and shall not assume that a location it receives is given in the form it
+          expects.</para>
+      </section>
+
+      <section xml:id="sec_provenance">
+        <title>Provenance</title>
+        <para><code>Provenance</code> is an abstract class that identifies the originator of an
+          information item. It is the type of the mandatory <code>provenance</code> field of
+          <code>InformationItem</code>, so every item states who is asserting it. Where
+          <code>Time</code> answers when an assessment was produced and <code>Location</code>
+          provides spatial context for a feature of interest; <code>Provenance</code> answers who
+          says so.</para>
+        <para>The class is abstract because producers of different natures are described by different
+          attributes, and shall be specialised by a concrete subclass. A subclass is expected for each
+          nature of producer an implementation needs to name, in particular one for a device or one of
+          its sources and one for an algorithm running on a device. Concrete forms are introduced by a
+          future revision of this specification or by a vendor extension. Like the other abstract
+          classes in this chapter, <code>Provenance</code> carries an optional vendor extension point
+          (see <xref linkend="sec_vendor_extensions"/>).</para>
+        <para>Telling those two natures apart is what allows the two kinds of claim defined in this
+          chapter to be told apart. An <code>Observation</code> produced by a video source and an
+          <code>Assessment</code> derived from it by an algorithm running on the same device do not have
+          the same producer, even though they leave the device through the same interface and may
+          travel in the same envelope. An ONVIF Client may have reason to trust the sensor and not the
+          algorithm, or to trust one version of the algorithm and not another, and it can only act on
+          that distinction if the items state it.</para>
+        <para>Provenance is part of the content of an information item. When the item travels inside
+          a signed envelope it is therefore covered by the item digest, as specified in <xref
+            linkend="sec_onvif_signature"/>, and cannot be altered without invalidating the
+          signature.</para>
+      </section>
+
+      <section xml:id="sec_vendor_extensions">
+        <title>Vendor Extensions</title>
+        <para>ONVIF follows the convention, established in its WSDL-based specifications, of
+          providing a generic extension point in every data structure to allow implementers to
+          carry vendor-specific information without breaking interoperability. This specification
+          carries that convention into the LinkML metadata model, and adds a second mechanism that
+          the WSDL-based specifications had no need for: a vendor may also define classes of its
+          own.</para>
+
+        <section xml:id="sec_vendor_field_extensions">
+          <title>Extending a class with fields</title>
+          <para>A class that supports vendor-specific fields declares an optional slot named
+            <code>extensible</code> whose range is the abstract class <code>Extensible</code>.
+            <code>Extensible</code> is not inherited: a class that supports extension declares the slot
+            individually, and the classes of this specification that support it do so. The only
+            exceptions are <code>VendorExtension</code> and <code>VendorExtensible</code>, which are
+            themselves extension containers and derive from <code>Extensible</code>.</para>
+          <para><code>VendorExtension</code> is a single extension entry. It pairs a mandatory vendor
+            namespace URI with a locally named, arbitrarily typed value; the namespace URI uniquely
+            identifies the vendor and prevents naming collisions between implementers.
+            <code>VendorExtensible</code> groups several such entries, and is the value to use where
+            more than one extension has to be carried on the same class.</para>
+          <para>An ONVIF Client that encounters a <code>VendorExtension</code> whose
+            <code>vendor_namespace</code> it does not recognise shall ignore that entry and shall not
+            treat its presence as an error. An ONVIF endpoint shall not use the extension point to carry
+            information that is required for correct interpretation of the normative fields of the
+            enclosing class: an extension is additional information, never a modifier of what is
+            already there.</para>
+        </section>
+
+        <section xml:id="sec_vendor_class_extensions">
+          <title>Extending the model with classes</title>
+          <para>A vendor may also define entirely new information item classes, by deriving them from
+            <code>Observation</code>, from <code>Assessment</code>, or from any concrete class of this
+            specification, and publishing them in a LinkML module of its own. This is how a device
+            reports information for which no class defined here is adequate, and it is the mechanism the
+            event type catalogue exposes (see <xref linkend="sec_event_type_catalogue"/>).</para>
+          <para>Vendor classes are declared in a vendor-controlled namespace. A vendor module declares
+            its own prefix and its own <code>default_prefix</code>, so the class URI of every class it
+            defines is formed from a namespace the vendor controls, and two vendors that independently
+            choose the same local name for a class still define two distinct classes. The
+            <code>@type</code> of an instance of a vendor class is written as a CURIE using that
+            prefix, as specified in <xref linkend="sec_context_and_type_annotations"/>. Classes of the
+            ONVIF Agentic Schema Bundle use the same rule with the <code>onvif</code> prefix.</para>
+          <para>The prefixes served by one ONVIF endpoint shall be mutually distinct. Where two vendor
+            modules a device serves declare the same prefix for different namespaces, the modules are
+            incompatible in one schema closure and the device shall reject that combination. It shall
+            not rename a prefix, because the CURIE occurs in the payload and is covered by an envelope
+            signature. An ONVIF Client shall resolve the CURIE through the inline context and compare
+            the expanded URI, not the prefix spelling, when establishing class identity.</para>
+          <para>A third-party module shall therefore declare, at minimum, an <code>id</code> for the
+            schema document, a prefix bound to a namespace controlled by its author, that prefix as its
+              <code>default_prefix</code>, and an import of the Agentic Service module it extends. For
+            example:</para>
+          <programlisting>id: https://vendor.example/agentic/example/linkml/
+name: vendor-agentic-example
+prefixes:
+  linkml: https://w3id.org/linkml/
+  onvif: https://www.onvif.org/ver10/agentic/linkml/
+  vendor: https://vendor.example/agentic/example/linkml/
+imports:
+  - linkml:types
+  - agentic
+default_prefix: vendor
+default_range: string</programlisting>
+          <para>A class named <code>ExampleObservation</code> in that module has class URI
+              <code>https://vendor.example/agentic/example/linkml/ExampleObservation</code> and is
+            written on the wire as <code>vendor:ExampleObservation</code>. An explicit
+              <code>class_uri</code> may override this derivation when necessary. Attributes declared
+            by the module similarly receive slot URIs from its default prefix unless they declare an
+            explicit <code>slot_uri</code>; the inline context represents those mappings with a
+            type-scoped context for the class.</para>
+          <para>Two consequences follow from the structure of a LinkML module and shall be taken into
+            account by anyone defining a vendor class.</para>
+          <orderedlist>
+            <listitem>
+              <para>Class names are flat across the imports closure. A vendor module that imports the
+                bundle shares one name space with it, so a vendor class shall not reuse the local name
+                of a class defined by the bundle or by another module in the same closure. The
+                namespacing described above distinguishes the class <emphasis>URIs</emphasis>; it does
+                not make the local names independent within a single closure.</para>
+            </listitem>
+            <listitem>
+              <para>An enumeration reached through <code>imports</code> cannot be extended with further
+                permissible values. A vendor that needs a value an enumeration of this specification
+                does not offer cannot add it to that enumeration. Where this specification intends a
+                vocabulary to stay open, it therefore does not expose the enumeration on its own but
+                pairs it with a companion field that carries a vendor-defined URI, by the pattern
+                specified in <xref linkend="sec_open_vocabulary"/>; a vendor extends such a vocabulary
+                through that field, and not by redeclaring the enumeration. Where a field offers a
+                closed enumeration and no companion field, the vocabulary is closed by intent, and a
+                vendor that needs a value it does not offer shall define a class of its own carrying an
+                enumeration of its own.</para>
+            </listitem>
+          </orderedlist>
+          <para>An ONVIF Client that receives an item of a class it cannot resolve shall handle it as
+            specified in <xref linkend="sec_self_describing_events"/>, and shall not discard the
+            enclosing envelope on that account.</para>
+        </section>
+      </section>
+
+      <section xml:id="sec_any">
+        <title>Any</title>
+        <para><code>Any</code> is the dynamic type of the schema, with class URI
+          <code>linkml:Any</code>: a value of this type may be arbitrary nested JSON data. It is the
+          type of the <code>@context</code> of an <code>InformationEnvelope</code> and of the
+          <code>value</code> of a <code>VendorExtension</code>, whose content this specification
+          does not constrain.</para>
       </section>
     </section>
 
-    <section xml:id="sec_observations_collection">
-      <title>ObservationsCollection</title>
-      <para><code>ObservationsCollection</code> is a concrete <code>InformationItem</code> that
-        collects the identifiers of one or more observations, so that several observations can be
-        referenced at once. A field that would otherwise carry a long list of identifiers carries the
-        single identifier of the collection instead, and the collection can be cited again by a later
-        item without its members being repeated.</para>
-      <para>Its only field beyond those of an <code>InformationItem</code> is
-        <code>observations</code>, the identifiers of the collected observations, of which there shall
-        be at least one. The observations are referenced and not nested, by the rule of
-        <xref linkend="sec_object_identifiers"/>, and each identifier shall resolve to an observation
-        the ONVIF Client has already received.</para>
-      <para>A collection is a grouping and not a measurement: it is an <code>InformationItem</code>
-        and not an <code>Observation</code>, it states nothing about the physical world that its
-        members do not state, and it carries its own <code>id</code> and its own digest when conveyed
-        in a signed envelope.</para>
-    </section>
+    <section xml:id="sec_signature_classes">
+      <title>Signature classes</title>
+      <para>The signature classes define how an <code>InformationEnvelope</code> is signed: the
+        <code>OnvifSignature</code> profile, the key that produced the signature, and the
+        fingerprints and declarations by which a key is identified. They are shown in the following
+        figure.</para>
+      <figure xml:id="fig-metadata-signature">
+        <title>Signature classes</title>
+        <mediaobject>
+          <imageobject>
+            <imagedata fileref="media/Agentic/classes_signature.png" contentwidth="140mm"/>
+          </imageobject>
+        </mediaobject>
+      </figure>
 
-    <section xml:id="sec_assessment">
-      <title>Assessment</title>
-      <para><code>Assessment</code> is an abstract <code>InformationItem</code> representing an
-        interpretation of one or more other information items, which it lists in
-        <code>supportedBy</code>. It does not measure the physical world: it judges what has already
-        been measured, by applying a criterion that the measurements do not themselves contain — a
-        provision of law, a rule on the admissibility or the sufficiency of evidence, an operational
-        policy.</para>
-      <para>This is what separates an assessment from the derived observation of
-        <xref linkend="sec_derived_observation"/>. Both cite other information items, but the result
-        of a derivation is obtained from the cited data by computation and restates the physical world
-        in other quantities, whereas the result of an assessment cannot be obtained from the cited
-        data at all without the criterion the assessment applies. A speed is a derived
-        <code>Observation</code>; the statement that the speed was unlawful, or that the evidence for
-        it is admissible, is an <code>Assessment</code>. Because an <code>InformationItem</code> can
-        itself be an <code>Observation</code> or an <code>Assessment</code>, or a combination of both,
-        assessments serve to convey richer information by synthesizing multiple supporting
-        items.</para>
-      <para>A criterion can change while the data do not. The same supporting items may therefore be
-        assessed differently by two assessments, or by a later assessment of the same kind applying a
-        criterion that has since changed, without any observation being revised and without the
-        earlier assessment being retracted. This is the same rule as in
-        <xref linkend="sec_observation"/>: items are never modified in place, and what supersedes an
-        earlier conclusion is a further item, not an edit.</para>
-      <para>The <code>supportedBy</code> field holds the <emphasis>identifiers</emphasis> of the
-        supporting items, not copies of them. An assessment therefore states which items it relies
-        on without reproducing their content. This keeps an assessment small regardless of how much
-        evidence supports it, allows several assessments to cite the same item without duplicating
-        it, and ensures that an item covered by a signature is digested exactly once. The field
-        admits any <code>InformationItem</code>, because a criterion can bear on an earlier
-        interpretation as much as on a measurement.</para>
-      <para>The <code>result</code> field holds the judgement reached, nested inside the assessment
-        and described in <xref linkend="sec_assessment_result"/>. The two fields divide the item
-        cleanly: <code>supportedBy</code> says what was judged, and <code>result</code> says what the
-        judgement was.</para>
-      <para>An <code>Assessment</code> is itself an <code>InformationItem</code>: it carries its own
-        <code>id</code> and, when conveyed in a signed envelope, is covered by its own digest.
-        Because the identifiers it cites are part of its canonical form, the signature over the
-        assessment also fixes the set of items it claims to be supported by.</para>
-
-      <section xml:id="sec_assessment_result">
-        <title>AssessmentResult</title>
-        <para><code>AssessmentResult</code> is the abstract container for the judgement an assessment
-          reached: the interpretation itself, as opposed to the items it was reached from, which the
-          assessment carries in <code>supportedBy</code>, or to the circumstances of the
-          interpretation, which it carries in <code>productionTime</code> and
-          <code>provenance</code>.</para>
-        <para>The class is abstract for the same reason <code>SOSAObservationResult</code> is, described in
-          <xref linkend="sec_observation_result"/>: there is nothing a generic judgement can state.
-          What a result contains depends entirely on the criterion applied — a speed compared against
-          a limit, a presence compared against an authorisation — so each concrete
-          <code>Assessment</code> is paired with a concrete subclass of <code>AssessmentResult</code>
-          describing its own kind of judgement. The pairing is one to one, and a concrete assessment
-          class shall declare the result class that belongs to it.</para>
-        <para>The result is nested inside the assessment and is not referenced by identifier. It is
-          not an information item of its own: it has no <code>id</code>, no
-          <code>productionTime</code> and no <code>provenance</code>, it cannot be cited in
-          <code>supportedBy</code>, and it is meaningless apart from the assessment that reached
-          it.</para>
-        <para>A result states what the criterion yielded, and states it by what it contains. The
-          existence of the item is already the affirmative conclusion: an ONVIF endpoint emits an
-          assessment where the criterion was met, so a result shall carry the quantities and the
-          references that make the conclusion checkable — the measured value, the threshold it was
-          compared against, the rule that fixed the threshold — and shall not carry a field whose only
-          content is that the conclusion was reached. An ONVIF Client shall not read the absence of an
-          assessment as an assessment to the contrary, since an ONVIF endpoint that was never asked to
-          apply the criterion, and one that applied it and found it unmet, are indistinguishable by
-          silence.</para>
+      <section xml:id="sec_signature">
+        <title>Signature profiles and algorithms</title>
+        <para><code>Signature</code> is an abstract class that describes a cryptographic attestation
+          bound to the content of an envelope. It is the type of the optional
+          <code>signature</code> field of <code>InformationEnvelope</code>. Different deployments can
+          require different signature formats and trust
+          frameworks; for this reason, the class is abstract and shall be specialised by concrete
+          signature profiles.</para>
+        <para>The presence of a <code>Signature</code> object on an envelope is optional. When
+          omitted, the enclosed items carry no integrity, authenticity, or non-repudiation claim;
+          signature is never applied to an individual <code>InformationItem</code>, as defined in
+          <xref linkend="sec_information_item"/>.</para>
+        <para>This specification defines one concrete profile,
+          <code>OnvifSignature</code> (see <xref linkend="sec_onvif_signature"/>). It is aligned with the
+          ONVIF Media Signing Specification, requires no JSON-LD processing, and allows a verifier to
+          determine which individual item was altered.</para>
+        <para>The class nevertheless remains abstract, and an ONVIF Client shall select the verification
+          procedure from the concrete type of the received object rather than assuming
+          <code>OnvifSignature</code>. This keeps a further profile addable in a later revision without
+          any change to <code>InformationEnvelope</code>, and it means that an ONVIF Client encountering
+          a profile it does not implement rejects that envelope rather than misreading it.</para>
+        <para>For any profile, the digest and signature algorithms that an ONVIF endpoint shall use,
+          and that an ONVIF Client shall accept, are those mandated by the current version of the
+          ONVIF Security Baseline Specification. Any algorithm enumeration appearing in the schema
+          fixes only how an algorithm is named on the wire; it is not a statement that the algorithm
+          is permitted. Where the schema and the ONVIF Security Baseline Specification disagree, the
+          latter prevails, and an ONVIF Client shall reject a signature that uses an algorithm the
+          baseline does not allow, even when the value is syntactically valid.</para>
       </section>
-
-    </section>
-
-    <section xml:id="sec_support_graph_sanity_checks">
-      <title>Support graph sanity checks</title>
-      <para>To achieve robust and reliable parsers, the following sanity checks are required for
-        every item that cites other items. They apply to an <code>Assessment</code> through its
-        <code>supportedBy</code> field and to an <code>ObservationsCollection</code> through its
-        <code>observations</code> field; the item that carries the field is called the citing item
-        below, and the field itself the citing field:</para>
-      <orderedlist>
-        <listitem>
-          <para>Every identifier listed in the citing field shall resolve to an
-                <code>InformationItem</code> the ONVIF Client has already received.</para>
-        </listitem>
-        <listitem>
-          <para>The class of the item an identifier resolves to, read from the <code>@type</code>
-            that item carries, shall be one the citing field admits: the <code>observations</code>
-            of an <code>ObservationsCollection</code> admits an <code>Observation</code>, as stated
-            in <xref linkend="sec_observations_collection"/>; the <code>supportedBy</code> of an
-            <code>Assessment</code> admits any <code>InformationItem</code>. This check is
-            referential and not structural, and is therefore not performed by the compiled schema:
-            the citing field carries the identifier of an item and not the item itself, as
-            <xref linkend="sec_compilation_to_json_schema"/> explains.</para>
-        </listitem>
-        <listitem>
-          <para>The graph formed by taking information items as nodes and the
-            <code>supportedBy</code> and <code>observations</code> references as edges shall be
-            directed and acyclic.</para>
-        </listitem>
-        <listitem>
-          <para>When an <code>Assessment</code> cites another <code>Assessment</code>, its
-            <code>productionTime</code> shall be more recent than that of the cited assessment.</para>
-        </listitem>
-        <listitem>
-          <para>Each citation chain shall terminate in one or more <code>Observation</code> items.
-            An <code>ObservationsCollection</code> reaches its members through its
-            <code>observations</code> field.</para>
-        </listitem>
-      </orderedlist>
-      <para>An ONVIF Client that receives an item citing an identifier it cannot resolve
-        shall not treat the citing item as invalid on that basis alone: the supporting item may
-        still be in transit, or may have been delivered on a stream the client did not subscribe
-        to. The client should defer evaluation until the reference can be resolved, and apply its
-        own policy if it never is.</para>
-    </section>
-
-    <section xml:id="sec_signature">
-      <title>Signature</title>
-      <para><code>Signature</code> is an abstract class that describes a cryptographic attestation
-        bound to the content of an envelope. It is the type of the optional
-        <code>signature</code> field of <code>InformationEnvelope</code>. Different deployments can
-        require different signature formats and trust
-        frameworks; for this reason, the class is abstract and shall be specialised by concrete
-        signature profiles.</para>
-      <para>The presence of a <code>Signature</code> object on an envelope is optional. When
-        omitted, the enclosed items carry no integrity, authenticity, or non-repudiation claim;
-        signature is never applied to an individual <code>InformationItem</code>, as defined in
-        <xref linkend="sec_information_item"/>.</para>
-      <para>This specification defines one concrete profile,
-        <code>OnvifSignature</code> (see <xref linkend="sec_onvif_signature"/>). It is aligned with the
-        ONVIF Media Signing Specification, requires no JSON-LD processing, and allows a verifier to
-        determine which individual item was altered.</para>
-      <para>The class nevertheless remains abstract, and an ONVIF Client shall select the verification
-        procedure from the concrete type of the received object rather than assuming
-        <code>OnvifSignature</code>. This keeps a further profile addable in a later revision without
-        any change to <code>InformationEnvelope</code>, and it means that an ONVIF Client encountering
-        a profile it does not implement rejects that envelope rather than misreading it.</para>
-      <para>For any profile, the digest and signature algorithms that an ONVIF endpoint shall use,
-        and that an ONVIF Client shall accept, are those mandated by the current version of the
-        ONVIF Security Baseline Specification. Any algorithm enumeration appearing in the schema
-        fixes only how an algorithm is named on the wire; it is not a statement that the algorithm
-        is permitted. Where the schema and the ONVIF Security Baseline Specification disagree, the
-        latter prevails, and an ONVIF Client shall reject a signature that uses an algorithm the
-        baseline does not allow, even when the value is syntactically valid.</para>
 
       <section xml:id="sec_onvif_signature">
         <title>OnvifSignature</title>
@@ -3077,82 +3248,6 @@
             of the two stages above.</para>
         </section>
 
-        <section xml:id="sec_item_digest">
-          <title>ItemDigest</title>
-          <para><code>ItemDigest</code> binds one digest to one information item. It carries the
-            following fields:</para>
-          <itemizedlist>
-            <listitem>
-              <para><emphasis>item</emphasis> (mandatory) — the UUID of the covered
-                <code>InformationItem</code>, equal to the <code>id</code> of that item.</para>
-            </listitem>
-            <listitem>
-              <para><emphasis>digest</emphasis> (mandatory) — the digest of the canonical form of
-                that item, encoded in base64 as defined in RFC 4648.</para>
-            </listitem>
-          </itemizedlist>
-          <para>The digest algorithm is not repeated in each entry: it is declared once, in the
-            <code>digestAlgorithm</code> field of the signature, and applies to every entry of the
-            list. The canonicalization scheme is likewise selected once in the signature and
-            applies to every item and to the signature configuration.</para>
-        </section>
-
-        <section xml:id="sec_signing_key">
-          <title>SigningKey</title>
-          <para><code>SigningKey</code> is an abstract class describing the key used to produce a
-            signature. It is abstract because the key material may either travel with every signed
-            envelope or be published once and subsequently referenced. The ONVIF Media Signing
-            Specification makes the same distinction, allowing the certificate chain to appear in
-            every signed unit or only in a dedicated certificate unit at stream start.</para>
-          <para>Two concrete subclasses are defined.</para>
-          <para><code>X509CertificateChain</code> carries the certificate chain needed to verify
-            the signature, and has the following fields:</para>
-          <itemizedlist>
-            <listitem>
-              <para><emphasis>certificateChain</emphasis> (mandatory) — the chain in PEM format,
-                ordered from the leaf certificate towards the certification authority. The leaf
-                certificate contains the public key. As in the ONVIF Media Signing Specification,
-                the certification authority certificate itself shall not be included. At least the
-                leaf certificate shall be present, since without it this descriptor identifies no
-                key at all.</para>
-            </listitem>
-            <listitem>
-              <para><emphasis>userProvisioned</emphasis> (optional, default <code>false</code>) —
-                set to <code>true</code> when the chain is a user provisioned chain rather than a
-                manufacturer provisioned one.</para>
-            </listitem>
-          </itemizedlist>
-          <para><code>PublicKeyIdentifier</code> references key material distributed out of band,
-            so that the chain need not be repeated in every envelope, and has the following
-            fields:</para>
-          <itemizedlist>
-            <listitem>
-              <para><emphasis>keyId</emphasis> (mandatory) — the identifier of the key, stable for
-                the lifetime of that key. It is drawn from the same identifier space as
-                <code>tas:KeyID</code> of the ONVIF Advanced Security Service, that is, the
-                keystore of the producing device.</para>
-            </listitem>
-            <listitem>
-              <para><emphasis>verificationMethod</emphasis> (optional) — a URI from which the
-                corresponding public key or certificate chain can be retrieved.</para>
-            </listitem>
-            <listitem>
-              <para><emphasis>fingerprints</emphasis> (optional) — zero or more
-                <code>KeyFingerprint</code> objects, at most one per digest algorithm, identifying
-                the key material the <code>keyId</code> is expected to designate (see <xref
-                  linkend="sec_key_fingerprints"/>).</para>
-            </listitem>
-          </itemizedlist>
-          <para>Because the identifier space is that of the device keystore, this value is directly
-            comparable with the identifiers a device declares in the <code>publicKeys</code> field
-            of its provenance (see <xref linkend="sec_declared_keys"/>). An ONVIF Client can thus
-            detect an envelope signed with a key the producing device does not claim as its
-            own.</para>
-          <para>An ONVIF Client that receives a <code>PublicKeyIdentifier</code> for a key it does
-            not hold shall not accept the envelope until it has obtained and validated the
-            corresponding key material through a trusted path.</para>
-        </section>
-
         <section xml:id="sec_onvif_signature_fields">
           <title>Signature fields</title>
           <para><code>OnvifSignature</code> carries the following fields:</para>
@@ -3202,8 +3297,64 @@
         </section>
       </section>
 
+      <section xml:id="sec_signing_key">
+        <title>SigningKey</title>
+        <para><code>SigningKey</code> is an abstract class describing the key used to produce a
+          signature. It is abstract because the key material may either travel with every signed
+          envelope or be published once and subsequently referenced. The ONVIF Media Signing
+          Specification makes the same distinction, allowing the certificate chain to appear in
+          every signed unit or only in a dedicated certificate unit at stream start.</para>
+        <para>Two concrete subclasses are defined.</para>
+        <para><code>X509CertificateChain</code> carries the certificate chain needed to verify
+          the signature, and has the following fields:</para>
+        <itemizedlist>
+          <listitem>
+            <para><emphasis>certificateChain</emphasis> (mandatory) — the chain in PEM format,
+              ordered from the leaf certificate towards the certification authority. The leaf
+              certificate contains the public key. As in the ONVIF Media Signing Specification,
+              the certification authority certificate itself shall not be included. At least the
+              leaf certificate shall be present, since without it this descriptor identifies no
+              key at all.</para>
+          </listitem>
+          <listitem>
+            <para><emphasis>userProvisioned</emphasis> (optional, default <code>false</code>) —
+              set to <code>true</code> when the chain is a user provisioned chain rather than a
+              manufacturer provisioned one.</para>
+          </listitem>
+        </itemizedlist>
+        <para><code>PublicKeyIdentifier</code> references key material distributed out of band,
+          so that the chain need not be repeated in every envelope, and has the following
+          fields:</para>
+        <itemizedlist>
+          <listitem>
+            <para><emphasis>keyId</emphasis> (mandatory) — the identifier of the key, stable for
+              the lifetime of that key. It is drawn from the same identifier space as
+              <code>tas:KeyID</code> of the ONVIF Advanced Security Service, that is, the
+              keystore of the producing device.</para>
+          </listitem>
+          <listitem>
+            <para><emphasis>verificationMethod</emphasis> (optional) — a URI from which the
+              corresponding public key or certificate chain can be retrieved.</para>
+          </listitem>
+          <listitem>
+            <para><emphasis>fingerprints</emphasis> (optional) — zero or more
+              <code>KeyFingerprint</code> objects, at most one per digest algorithm, identifying
+              the key material the <code>keyId</code> is expected to designate (see <xref
+                linkend="sec_key_fingerprints"/>).</para>
+          </listitem>
+        </itemizedlist>
+        <para>Because the identifier space is that of the device keystore, this value is directly
+          comparable with the identifiers a device declares in the <code>publicKeys</code> field
+          of its provenance (see <xref linkend="sec_declared_keys"/>). An ONVIF Client can thus
+          detect an envelope signed with a key the producing device does not claim as its
+          own.</para>
+        <para>An ONVIF Client that receives a <code>PublicKeyIdentifier</code> for a key it does
+          not hold shall not accept the envelope until it has obtained and validated the
+          corresponding key material through a trusted path.</para>
+      </section>
+
       <section xml:id="sec_key_fingerprints">
-        <title>Key fingerprints</title>
+        <title>KeyFingerprint</title>
         <para>A <code>KeyID</code> names an entry in the keystore of one device. It says nothing
           about the material that entry holds: the same identifier designates different material
           after a key rotation, and the same identifier on two devices designates unrelated
@@ -3251,7 +3402,7 @@
       </section>
 
       <section xml:id="sec_declared_keys">
-        <title>Declared public keys</title>
+        <title>DevicePublicKey</title>
         <para><code>DevicePublicKey</code> declares one public key the device claims as its own.
           It carries the following fields:</para>
         <itemizedlist>
@@ -3300,213 +3451,285 @@
           chain leading to a trusted certification authority, or provisioning — and shall use the
           declared keys only to discover which keys to look up, to follow a key rotation, or to
           detect that an envelope was signed with a key the device does not claim.</para>
-
-      </section>
-
-    </section>
-
-    <section xml:id="sec_location">
-      <title>Location</title>
-      <para><code>Location</code> is an abstract class that represents the spatial context of a
-        feature of interest. It is the type of the optional <code>space</code> field of
-        <code>SOSAExtendedFeatureOfInterest</code>; when present it shall be an instance of a
-        concrete subclass.</para>
-      <para>The class is abstract because a place can be given in two irreducibly different ways.
-        It can be given by the function it serves — an ambulance drop-off, a loading bay, a
-        pedestrian crossing — which is a name assigned when the site is commissioned and which says
-        what happens there but not where it is. Or it can be given by its geometry: a polygon in
-        image coordinates, a point in a geographic reference system, a volume in a building model.
-        Neither form can be derived from the other, and a class that tried to carry both would leave
-        an ONVIF Client unable to tell which of the two it had actually been given.</para>
-      <para>Concrete forms are introduced by a future revision of this specification or by a vendor
-        extension, and either form may be added without any change to
-        <code>SOSAObservation</code>. An
-        ONVIF Client shall therefore select its handling from the concrete type of the received
-        object, and shall not assume that a location it receives is given in the form it
-        expects.</para>
-    </section>
-
-    <section xml:id="sec_timing">
-      <title>Time</title>
-      <para><code>Time</code> is an abstract class that describes the production time of an
-        <code>Assessment</code>, independent of the device system clock. It is the type of the
-        Assessment's mandatory <code>productionTime</code> field. SOSA observations use
-        <code>phenomenonTime</code> and <code>resultTime</code> instead, as described in
-        <xref linkend="sec_sosaobservation"/>.</para>
-      <para><code>Time</code> admits different temporal representations — an instant or an
-        interval — and is specialised by one of the concrete subclasses defined below. An ONVIF
-        Client shall determine the representation from the received instance rather than assume a
-        single form. Like the other abstract classes in this chapter, <code>Time</code> carries an
-        optional vendor extension point (see <xref linkend="sec_vendor_extensions"/>).</para>
-
-      <section xml:id="sec_iso8601_timestamp">
-        <title>ISO8601Timestamp</title>
-        <para><code>ISO8601Timestamp</code> is a concrete subclass of <code>Time</code> that
-          represents a single instant. It carries one field:</para>
-        <itemizedlist>
-          <listitem>
-            <para><emphasis>timestamp</emphasis> (mandatory) — the instant, formatted as an ISO
-              8601 date and time (<code>YYYY-MM-DDTHH:MM:SS</code>, for example
-              <code>2026-09-09T15:54:00Z</code>). The value shall carry the UTC designator or an
-              explicit offset, so that the instant it denotes is unambiguous for a recipient in
-              another time zone.</para>
-          </listitem>
-        </itemizedlist>
-        <para>This is the representation to use when the information item refers to a point in
-          time, such as the moment at which a detection occurred.</para>
-      </section>
-
-      <section xml:id="sec_iso8601_interval">
-        <title>ISO8601Interval</title>
-        <para><code>ISO8601Interval</code> is a concrete subclass of <code>Time</code> that
-          represents a span rather than an instant. It carries one field:</para>
-        <itemizedlist>
-          <listitem>
-            <para><emphasis>intervalString</emphasis> (mandatory) — the span, formatted as a single
-              ISO 8601 time interval string.</para>
-          </listitem>
-        </itemizedlist>
-        <para>Three ISO 8601 interval forms are admitted, all carried in this one field: a start and
-          an end instant (<code>2026-09-09T15:00:00Z/2026-09-09T16:00:00Z</code>); a start instant and
-          a duration (<code>2026-09-09T15:00:00Z/P1M</code>); and either of the two preceded by a
-          repetition marker (<code>R5/2026-09-09T15:00:00Z/P1M</code>). Every instant appearing in the
-          string shall carry the UTC designator or an explicit offset, as required for
-          <code>ISO8601Timestamp</code>. The duration-then-end form ISO 8601 also defines, such as
-          <code>P1M/2026-09-09T16:00:00Z</code>, shall not be used: every interval of this model begins
-          at a known instant, and admitting a form whose start has to be computed backwards from its
-          end would make two strings denoting the same span indistinguishable in kind.</para>
-        <para>This is the representation to use when the information item refers to a condition
-          that holds over a period, such as a dwell time or an aggregation window, rather than to a
-          single instant.</para>
       </section>
     </section>
 
-    <section xml:id="sec_provenance">
-      <title>Provenance</title>
-      <para><code>Provenance</code> is an abstract class that identifies the originator of an
-        information item. It is the type of the mandatory <code>provenance</code> field of
-        <code>InformationItem</code>, so every item states who is asserting it. Where
-        <code>Time</code> answers when an assessment was produced and <code>Location</code>
-        provides spatial context for a feature of interest; <code>Provenance</code> answers who
-        says so.</para>
-      <para>The class is abstract because producers of different natures are described by different
-        attributes, and shall be specialised by a concrete subclass. A subclass is expected for each
-        nature of producer an implementation needs to name, in particular one for a device or one of
-        its sources and one for an algorithm running on a device. Concrete forms are introduced by a
-        future revision of this specification or by a vendor extension. Like the other abstract
-        classes in this chapter, <code>Provenance</code> carries an optional vendor extension point
-        (see <xref linkend="sec_vendor_extensions"/>).</para>
-      <para>Telling those two natures apart is what allows the two kinds of claim defined in this
-        chapter to be told apart. An <code>Observation</code> produced by a video source and an
-        <code>Assessment</code> derived from it by an algorithm running on the same device do not have
-        the same producer, even though they leave the device through the same interface and may
-        travel in the same envelope. An ONVIF Client may have reason to trust the sensor and not the
-        algorithm, or to trust one version of the algorithm and not another, and it can only act on
-        that distinction if the items state it.</para>
-      <para>Provenance is part of the content of an information item. When the item travels inside
-        a signed envelope it is therefore covered by the item digest, as specified in <xref
-          linkend="sec_onvif_signature"/>, and cannot be altered without invalidating the
-        signature.</para>
-    </section>
+    <section xml:id="sec_time_classes">
+      <title>Time classes</title>
+      <para>The time classes are those of the W3C OWL-Time ontology, placed beneath the abstract
+        <code>Time</code> class and used for the production time of an assessment and the phenomenon
+        time of a SOSA observation. They are shown in the following figure.</para>
+      <figure xml:id="fig-metadata-time">
+        <title>Time classes</title>
+        <mediaobject>
+          <imageobject>
+            <imagedata fileref="media/Agentic/classes_time.png" contentwidth="140mm"/>
+          </imageobject>
+        </mediaobject>
+      </figure>
 
-    <section xml:id="sec_vendor_extensions">
-      <title>Vendor Extensions</title>
-      <para>ONVIF follows the convention, established in its WSDL-based specifications, of
-        providing a generic extension point in every data structure to allow implementers to
-        carry vendor-specific information without breaking interoperability. This specification
-        carries that convention into the LinkML metadata model, and adds a second mechanism that
-        the WSDL-based specifications had no need for: a vendor may also define classes of its
-        own.</para>
-
-      <section xml:id="sec_vendor_field_extensions">
-        <title>Extending a class with fields</title>
-        <para>A class that supports vendor-specific fields declares an optional slot named
-          <code>extensible</code> whose range is the abstract class <code>Extensible</code>.
-          <code>Extensible</code> is not inherited: a class that supports extension declares the slot
-          individually, and the classes of this specification that support it do so. The only
-          exceptions are <code>VendorExtension</code> and <code>VendorExtensible</code>, which are
-          themselves extension containers and derive from <code>Extensible</code>.</para>
-        <para><code>VendorExtension</code> is a single extension entry. It pairs a mandatory vendor
-          namespace URI with a locally named, arbitrarily typed value; the namespace URI uniquely
-          identifies the vendor and prevents naming collisions between implementers.
-          <code>VendorExtensible</code> groups several such entries, and is the value to use where
-          more than one extension has to be carried on the same class.</para>
-        <para>An ONVIF Client that encounters a <code>VendorExtension</code> whose
-          <code>vendor_namespace</code> it does not recognise shall ignore that entry and shall not
-          treat its presence as an error. An ONVIF endpoint shall not use the extension point to carry
-          information that is required for correct interpretation of the normative fields of the
-          enclosing class: an extension is additional information, never a modifier of what is
-          already there.</para>
+      <section xml:id="sec_timing">
+        <title>OWL-Time representation</title>
+        <para>The temporal values of this model are expressed with the classes of the W3C OWL-Time
+          ontology (namespace <code>http://www.w3.org/2006/time#</code>, prefix <code>time:</code>),
+          placed beneath the abstract <code>Time</code> class following the OWL-Time class
+          hierarchy. <code>Time</code> is the type of the <code>productionTime</code> of an
+          <code>Assessment</code>, and its <code>TemporalEntity</code> branch is the type of the
+          <code>phenomenonTime</code> of a <code>SOSAObservation</code> (see <xref
+          linkend="sec_sosaobservation"/>).</para>
+        <para>Every time object carries the mandatory type designator <code>@type</code>, whose
+          value is the OWL-Time CURIE of the concrete class it instantiates, for example
+          <code>time:Instant</code>; an ONVIF Client shall determine the representation from that
+          designator rather than assume a single form. The JSON property names of a time object are
+          the local names of the OWL-Time properties, for example <code>inXSDDateTimeStamp</code>
+          for <code>time:inXSDDateTimeStamp</code>.</para>
+        <para>A single instant is represented as a <code>time:Instant</code> whose
+          <code>inXSDDateTimeStamp</code> carries an ISO 8601 date and time
+          (<code>YYYY-MM-DDTHH:MM:SS</code>, for example <code>2026-09-09T15:54:00Z</code>). The
+          value shall carry the UTC designator or an explicit offset, so that the instant it denotes
+          is unambiguous for a recipient in another time zone. This is the representation to use
+          when the information item refers to a point in time, such as the moment at which a
+          detection occurred:</para>
+        <programlisting>{
+  "@type": "time:Instant",
+  "inXSDDateTimeStamp": "2026-09-09T15:54:00Z"
+}</programlisting>
+        <para>A span is represented as a <code>time:Interval</code> whose <code>hasBeginning</code>
+          and <code>hasEnd</code> are instants. This is the representation to use when the
+          information item refers to a condition that holds over a period, such as a dwell time or
+          an aggregation window, rather than to a single instant:</para>
+        <programlisting>{
+  "@type": "time:Interval",
+  "hasBeginning": {"@type": "time:Instant", "inXSDDateTimeStamp": "2026-09-09T15:00:00Z"},
+  "hasEnd": {"@type": "time:Instant", "inXSDDateTimeStamp": "2026-09-09T16:00:00Z"}
+}</programlisting>
       </section>
 
-      <section xml:id="sec_vendor_class_extensions">
-        <title>Extending the model with classes</title>
-        <para>A vendor may also define entirely new information item classes, by deriving them from
-          <code>Observation</code>, from <code>Assessment</code>, or from any concrete class of this
-          specification, and publishing them in a LinkML module of its own. This is how a device
-          reports information for which no class defined here is adequate, and it is the mechanism the
-          event type catalogue exposes (see <xref linkend="sec_event_type_catalogue"/>).</para>
-        <para>Vendor classes are declared in a vendor-controlled namespace. A vendor module declares
-          its own prefix and its own <code>default_prefix</code>, so the class URI of every class it
-          defines is formed from a namespace the vendor controls, and two vendors that independently
-          choose the same local name for a class still define two distinct classes. The
-          <code>@type</code> of an instance of a vendor class is written as a CURIE using that
-          prefix, as specified in <xref linkend="sec_context_and_type_annotations"/>. Classes of the
-          ONVIF Agentic Schema Bundle use the same rule with the <code>onvif</code> prefix.</para>
-        <para>The prefixes served by one ONVIF endpoint shall be mutually distinct. Where two vendor
-          modules a device serves declare the same prefix for different namespaces, the modules are
-          incompatible in one schema closure and the device shall reject that combination. It shall
-          not rename a prefix, because the CURIE occurs in the payload and is covered by an envelope
-          signature. An ONVIF Client shall resolve the CURIE through the inline context and compare
-          the expanded URI, not the prefix spelling, when establishing class identity.</para>
-        <para>A third-party module shall therefore declare, at minimum, an <code>id</code> for the
-          schema document, a prefix bound to a namespace controlled by its author, that prefix as its
-            <code>default_prefix</code>, and an import of the Agentic Service module it extends. For
-          example:</para>
-        <programlisting>id: https://vendor.example/agentic/example/linkml/
-name: vendor-agentic-example
-prefixes:
-  linkml: https://w3id.org/linkml/
-  onvif: https://www.onvif.org/ver10/agentic/linkml/
-  vendor: https://vendor.example/agentic/example/linkml/
-imports:
-  - linkml:types
-  - agentic
-default_prefix: vendor
-default_range: string</programlisting>
-        <para>A class named <code>ExampleObservation</code> in that module has class URI
-            <code>https://vendor.example/agentic/example/linkml/ExampleObservation</code> and is
-          written on the wire as <code>vendor:ExampleObservation</code>. An explicit
-            <code>class_uri</code> may override this derivation when necessary. Attributes declared
-          by the module similarly receive slot URIs from its default prefix unless they declare an
-          explicit <code>slot_uri</code>; the inline context represents those mappings with a
-          type-scoped context for the class.</para>
-        <para>Two consequences follow from the structure of a LinkML module and shall be taken into
-          account by anyone defining a vendor class.</para>
-        <orderedlist>
-          <listitem>
-            <para>Class names are flat across the imports closure. A vendor module that imports the
-              bundle shares one name space with it, so a vendor class shall not reuse the local name
-              of a class defined by the bundle or by another module in the same closure. The
-              namespacing described above distinguishes the class <emphasis>URIs</emphasis>; it does
-              not make the local names independent within a single closure.</para>
-          </listitem>
-          <listitem>
-            <para>An enumeration reached through <code>imports</code> cannot be extended with further
-              permissible values. A vendor that needs a value an enumeration of this specification
-              does not offer cannot add it to that enumeration. Where this specification intends a
-              vocabulary to stay open, it therefore does not expose the enumeration on its own but
-              pairs it with a companion field that carries a vendor-defined URI, by the pattern
-              specified in <xref linkend="sec_open_vocabulary"/>; a vendor extends such a vocabulary
-              through that field, and not by redeclaring the enumeration. Where a field offers a
-              closed enumeration and no companion field, the vocabulary is closed by intent, and a
-              vendor that needs a value it does not offer shall define a class of its own carrying an
-              enumeration of its own.</para>
-          </listitem>
-        </orderedlist>
-        <para>An ONVIF Client that receives an item of a class it cannot resolve shall handle it as
-          specified in <xref linkend="sec_self_describing_events"/>, and shall not discard the
-          enclosing envelope on that account.</para>
+      <section xml:id="sec_temporal_entity">
+        <title>TemporalEntity</title>
+        <para><code>TemporalEntity</code> is a temporal entity with an extent or a position, and is
+          the type of <code>phenomenonTime</code>. It may give its beginning and its end through
+          <code>hasBeginning</code> and <code>hasEnd</code>, at most one of each: OWL-Time does not
+          restrict their cardinality, this model does. It may also give its duration, through
+          <code>hasDuration</code>, <code>hasDurationDescription</code>,
+          <code>hasTemporalDuration</code> or <code>hasXSDDuration</code>, and its order with
+          respect to other temporal entities, through <code>before</code> and
+          <code>after</code>.</para>
+        <para><code>Instant</code> is a temporal entity of zero extent. Its position is given by
+          <code>inXSDDateTimeStamp</code>, the form used throughout this specification, or by one of
+          the other OWL-Time position properties: <code>inDateTime</code>,
+          <code>inTemporalPosition</code>, <code>inTimePosition</code>, <code>inXSDDate</code>,
+          <code>inXSDgYear</code> and <code>inXSDgYearMonth</code>; <code>inXSDDateTime</code> is
+          deprecated by OWL-Time. <code>Interval</code> is a temporal entity with an extent, and may
+          list the instants <code>inside</code> it. <code>ProperInterval</code> is an interval of
+          non-zero extent, and carries the interval relations of OWL-Time, such as
+          <code>intervalBefore</code>, <code>intervalMeets</code> or <code>intervalContains</code>.
+          <code>DateTimeInterval</code> is a proper interval described by a single date-time
+          description, given in <code>hasDateTimeDescription</code>.</para>
+      </section>
+
+      <section xml:id="sec_temporal_position">
+        <title>TemporalPosition</title>
+        <para><code>TemporalPosition</code> is the abstract class of a position on a temporal
+          reference system, which it names in the mandatory <code>hasTRS</code> (see <xref
+          linkend="sec_trs"/>).</para>
+        <para><code>TimePosition</code> gives the position as a number,
+          <code>numericPosition</code>, or as a nominal value, <code>nominalPosition</code>.
+          <code>GeneralDateTimeDescription</code> gives it by calendar and clock components
+          (<code>year</code>, <code>month</code>, <code>day</code>, <code>hour</code>,
+          <code>minute</code>, <code>second</code>, <code>week</code> and <code>dayOfYear</code>),
+          with an optional <code>timeZone</code> (see <xref linkend="sec_time_zone"/>). Its
+          <code>dayOfWeek</code> and <code>monthOfYear</code> take their values from the
+          <code>DayOfWeek</code> and <code>MonthOfYear</code> enumerations, and its
+          <code>unitType</code> from <code>TemporalUnit</code>. <code>DateTimeDescription</code>
+          describes a date and time by its calendar components <code>year</code>, <code>month</code>
+          and <code>day</code>.</para>
+      </section>
+
+      <section xml:id="sec_temporal_duration">
+        <title>TemporalDuration</title>
+        <para><code>TemporalDuration</code> is the abstract class of the extent of a temporal
+          entity. <code>Duration</code> gives the extent as a number, <code>numericDuration</code>,
+          in the mandatory <code>unitType</code> taken from the <code>TemporalUnit</code>
+          enumeration. <code>GeneralDurationDescription</code> gives it by calendar and clock
+          components (<code>years</code>, <code>months</code>, <code>weeks</code>,
+          <code>days</code>, <code>hours</code>, <code>minutes</code> and <code>seconds</code>),
+          relative to the temporal reference system named in its mandatory <code>hasTRS</code>.
+          <code>DurationDescription</code> is its OWL-Time subclass for a duration described with
+          calendar and clock components.</para>
+      </section>
+
+      <section xml:id="sec_trs">
+        <title>TRS</title>
+        <para><code>TRS</code> is the abstract class of a temporal reference system. OWL-Time leaves
+          it undefined; this model specialises it as <code>RegisteredTRS</code>, whose mandatory
+          <code>identifier</code> names a reference system registered by the OGC, taken from the
+          <code>TRSIdentifier</code> enumeration: <code>Gregorian</code> for the Gregorian calendar
+          with 24-hour clock used by ISO 8601, and <code>UnixTime</code> for the seconds elapsed
+          since 1970-01-01T00:00:00Z.</para>
+      </section>
+
+      <section xml:id="sec_time_zone">
+        <title>TimeZone</title>
+        <para><code>TimeZone</code> is the abstract class of the time zone of a date-time
+          description. OWL-Time leaves it undefined; this model specialises it as
+          <code>IANATimeZone</code>, whose mandatory <code>identifier</code> is a zone or link name
+          of the IANA time zone database, taken from the <code>IANATimeZoneIdentifier</code>
+          enumeration, for example <code>Europe/Rome</code>.</para>
+      </section>
+    </section>
+
+    <section xml:id="sec_sosa_classes">
+      <title>SOSA classes</title>
+      <para>The SOSA classes express an observation according to the W3C SOSA ontology: a
+        <code>SOSAObservation</code> with its result, feature of interest, procedure, observed
+        property and sensor. They are shown in the following figure.</para>
+      <figure xml:id="fig-metadata-sosa">
+        <title>SOSA classes</title>
+        <mediaobject>
+          <imageobject>
+            <imagedata fileref="media/Agentic/classes_sosa.png" contentwidth="140mm"/>
+          </imageobject>
+        </mediaobject>
+      </figure>
+
+      <section xml:id="sec_sosaobservation">
+        <title>SOSAObservation</title>
+        <para><code>SOSAObservation</code> is the concrete SOSA model built on the abstract
+          <code>Observation</code> base. Its class URI is
+          <code>http://www.w3.org/ns/sosa/Observation</code>. A more specific class may specialise it
+          and constrain its result or other fields.</para>
+        <para>The mandatory <code>hasResult</code> field contains a concrete subclass of
+          <code>SOSAObservationResult</code>. The optional <code>featureOfInterest</code> and
+          <code>procedure</code> fields identify the entity and method through concrete subclasses of
+          <code>SOSAFeatureOfInterest</code> and <code>SOSAProcedure</code>. Their JSON property names
+          map to <code>sosa:hasFeatureOfInterest</code> and <code>sosa:usedProcedure</code>
+          respectively. <code>observedProperty</code> and <code>madeBySensor</code> identify the
+          property observed and the sensor, when supplied.</para>
+        <para><code>phenomenonTime</code> carries an inline OWL-Time <code>TemporalEntity</code> —
+          typically a <code>time:Instant</code> or a <code>time:Interval</code>, see
+          <xref linkend="sec_timing"/> — describing when the result applies. <code>resultTime</code> is the instant when the
+          observation was completed. These times are distinct and neither is an
+          <code>InformationItem</code> production time. The observation does not carry
+          <code>observedSpace</code> or <code>supportedBy</code>; spatial context belongs to the
+          optional <code>space</code> of a <code>SOSAExtendedFeatureOfInterest</code>.</para>
+      </section>
+
+      <section xml:id="sec_observation_result">
+        <title>SOSAObservationResult</title>
+        <para><code>SOSAObservationResult</code> is an abstract container for what the observation
+          found. A concrete subclass describes the measured quantity, such as a plate reading, a
+          vehicle classification or a speed. A specialised observation may constrain
+          <code>hasResult</code> to its corresponding result class; otherwise the result object's
+          <code>@type</code> identifies its shape.</para>
+        <para>The result is nested and has no independent identifier or provenance. It is meaningful
+          only as the result of the observation that contains it.</para>
+      </section>
+
+      <section xml:id="sec_feature_of_interest">
+        <title>SOSAFeatureOfInterest</title>
+        <para><code>SOSAFeatureOfInterest</code> represents the real-world entity whose property is
+          observed. It is abstract: a module that supplies <code>featureOfInterest</code> shall define
+          or import a concrete subclass. The optional UUID <code>id</code> identifies the individual;
+          without it, the entity is anonymous.</para>
+        <para><code>SOSAExtendedFeatureOfInterest</code> is an abstract subclass that adds optional
+          <code>space</code>, whose value is a concrete <code>Location</code>. A feature's class
+          identifies its kind; its <code>space</code> describes where it is.</para>
+      </section>
+
+      <section xml:id="sec_procedure">
+        <title>SOSAProcedure</title>
+        <para><code>SOSAProcedure</code> represents the method by which an observation was produced.
+          It is abstract: a module that supplies <code>procedure</code> shall define or import a
+          concrete subclass. Its optional UUID <code>id</code> identifies a reusable procedure.</para>
+      </section>
+
+      <section xml:id="sec_observable_property">
+        <title>SOSAObservableProperty</title>
+        <para><code>SOSAObservableProperty</code> is the abstract base for a property of the feature
+          of interest that an observation estimates or calculates. A module that supplies
+          <code>observedProperty</code> shall define or import a concrete subclass.</para>
+      </section>
+
+      <section xml:id="sec_sensor">
+        <title>SOSASensor</title>
+        <para><code>SOSASensor</code> is the abstract base for the device, agent or software that
+          made an observation, and is the type of the optional <code>madeBySensor</code> field. A
+          sensor may be physical or virtual. A module that supplies <code>madeBySensor</code> shall
+          define or import a concrete subclass, whose class identifies the kind of sensor; the
+          mandatory UUID <code>id</code> identifies the individual sensor.</para>
+      </section>
+
+      <section xml:id="sec_derived_observation">
+        <title>Direct and derived observations</title>
+        <para>An observation may report a measurement made directly or a quantity computed from
+          measurements, such as a speed computed from positions and times. The SOSA observation
+          model does not provide a <code>supportedBy</code> field for recording source observations.
+          An <code>Assessment</code> instead cites the information items to which its external
+          criterion applies, as described in <xref linkend="sec_assessment"/>.</para>
+      </section>
+    </section>
+
+    <section xml:id="sec_tool_classes">
+      <title>Tool classes</title>
+      <para>The Tool classes define the shape of the <code>config</code> argument, of the structured
+        result and of the static capabilities of the Tools this specification defines, whose
+        discovery and invocation are specified in <xref linkend="ch_data_exchange"/>. They are shown
+        in the following figure.</para>
+      <figure xml:id="fig-metadata-tool">
+        <title>Tool classes</title>
+        <mediaobject>
+          <imageobject>
+            <imagedata fileref="media/Agentic/classes_tool.png" contentwidth="140mm"/>
+          </imageobject>
+        </mediaobject>
+      </figure>
+
+      <section xml:id="sec_tool_class_bases">
+        <title>ToolConfig, ToolResult and ToolCapabilities</title>
+        <para><code>ToolConfig</code> is the abstract base of the single <code>config</code> object
+          an ONVIF Client passes in the arguments of a <code>tools/call</code> request. Every Tool
+          has a concrete subclass, compiled into the <code>inputSchema</code> of its descriptor (see
+          <xref linkend="sec_tool_invocation"/>); no field refers to a config object
+          polymorphically, so the class carries no type designator.</para>
+        <para><code>ToolResult</code> is the abstract base of the <code>structuredContent</code>
+          returned by a Tool that returns a structured result; the applicable subclass is fixed by
+          the <code>outputSchema</code> of the descriptor. A Tool that starts a continuous execution
+          returns a Task instead, whose <code>taskId</code> is carried at the JSON-RPC result level
+          and not in this class.</para>
+        <para><code>ToolCapabilities</code> is the abstract base of the static capabilities a Tool
+          declares in <code>_meta["org.onvif/capabilities"]</code> of its descriptor (see <xref
+          linkend="sec_tool_capabilities"/>): the invariant properties of the device for that Tool,
+          as distinct from the outcome of an invocation.</para>
+        <para>Each of the three carries only an optional vendor extension point (see <xref
+          linkend="sec_vendor_extensions"/>).</para>
+      </section>
+
+      <section xml:id="sec_tool_class_get_status">
+        <title>GetStatus, GetStatusResponse and ActiveExecution</title>
+        <para><code>GetStatus</code> is the empty config object of the <code>get_status</code> Tool,
+          and <code>GetStatusResponse</code> its structured result, with the mandatory fields
+          <code>state</code>, taken from the <code>AgenticEngineState</code> enumeration,
+          <code>activeExecutions</code> and <code>engineVersion</code>. Each entry of
+          <code>activeExecutions</code> is an <code>ActiveExecution</code>, which gives the
+          mandatory <code>name</code> of the Tool and, where the execution is backed by an MCP task,
+          its <code>taskId</code>. The behaviour of the Tool is specified in <xref
+          linkend="sec_tool_get_status"/>.</para>
+      </section>
+
+      <section xml:id="sec_tool_class_event_stream">
+        <title>SetEventStreamParametersRequest, SetEventStreamParametersResponse and EventStreamCapabilities</title>
+        <para><code>SetEventStreamParametersRequest</code> is the config object of the
+          <code>set_event_stream_parameters</code> Tool, with the optional
+          <code>keepaliveIntervalMs</code> and <code>subscriptionId</code>.
+          <code>SetEventStreamParametersResponse</code> is its structured result, with the mandatory
+          <code>appliedKeepaliveIntervalMs</code> and the optional <code>clamped</code> and
+          <code>affectedStreams</code>. <code>EventStreamCapabilities</code> holds the static
+          capabilities of the Tool, which are the invariant properties of the event stream:
+          <code>defaultKeepaliveIntervalMs</code>, <code>minKeepaliveIntervalMs</code>,
+          <code>maxKeepaliveIntervalMs</code> and <code>maxConcurrentStreams</code>, all mandatory.
+          The behaviour of the Tool is specified in <xref
+          linkend="sec_tool_set_event_stream_parameters"/>.</para>
       </section>
     </section>
   </chapter>
@@ -4055,7 +4278,7 @@ default_range: string</programlisting>
       },
       "time:Instant": {
         "@id": "time:Instant",
-        "@context": {"timestamp": "time:inXSDDateTimeStamp"}
+        "@context": {"inXSDDateTimeStamp": "time:inXSDDateTimeStamp"}
       }
     },
     "@type": "InformationEnvelope",
@@ -4079,7 +4302,7 @@ default_range: string</programlisting>
         },
         "phenomenonTime": {
           "@type": "time:Instant",
-          "timestamp": "2026-08-04T13:05:03.000Z"
+          "inXSDDateTimeStamp": "2026-08-04T13:05:03.000Z"
         },
         "resultTime": "2026-08-04T13:05:03.050Z",
         "hasResult": {
@@ -4466,7 +4689,7 @@ data:         }
 data:       },
 data:       "time:Instant": {
 data:         "@id": "time:Instant",
-data:         "@context": {"timestamp": "time:inXSDDateTimeStamp"}
+data:         "@context": {"inXSDDateTimeStamp": "time:inXSDDateTimeStamp"}
 data:       }
 data:     },
 data:     "@type": "InformationEnvelope",
@@ -4478,7 +4701,7 @@ data:         "id": "2c9f4b18-7d3e-4a52-9e61-0b8c5f2a1d76",
 data:         "confidence": 0.62,
 data:         "phenomenonTime": {
 data:           "@type": "time:Instant",
-data:           "timestamp": "2026-08-04T13:05:00.000Z"
+data:           "inXSDDateTimeStamp": "2026-08-04T13:05:00.000Z"
 data:         },
 data:         "resultTime": "2026-08-04T13:05:00.120Z",
 data:         "provenance": {
@@ -4575,7 +4798,7 @@ data:         "@context": {"vehicleId": "vendor:vehicleId"}
 data:       },
 data:       "time:Instant": {
 data:         "@id": "time:Instant",
-data:         "@context": {"timestamp": "time:inXSDDateTimeStamp"}
+data:         "@context": {"inXSDDateTimeStamp": "time:inXSDDateTimeStamp"}
 data:       }
 data:     },
 data:     "@type": "InformationEnvelope",
@@ -4587,7 +4810,7 @@ data:         "id": "6b1e0d92-4c73-4a18-8f5d-2e9a7c04b3e1",
 data:         "confidence": 0.94,
 data:         "phenomenonTime": {
 data:           "@type": "time:Instant",
-data:           "timestamp": "2026-08-04T13:05:04.000Z"
+data:           "inXSDDateTimeStamp": "2026-08-04T13:05:04.000Z"
 data:         },
 data:         "resultTime": "2026-08-04T13:05:04.090Z",
 data:         "provenance": {
@@ -4614,8 +4837,8 @@ data:         "@type": "vendor:VehicleReidentificationAssessment",
 data:         "id": "9f4c2a61-08d5-4e37-b19c-6a3f7d21e480",
 data:         "confidence": 0.88,
 data:         "productionTime": {
-data:           "@type": "ISO8601Timestamp",
-data:           "timestamp": "2026-08-04T13:05:04.310Z"
+data:           "@type": "time:Instant",
+data:           "inXSDDateTimeStamp": "2026-08-04T13:05:04.310Z"
 data:         },
 data:         "provenance": {
 data:           "@type": "vendor:AnalyticsProvenance",
@@ -4901,7 +5124,7 @@ X-MCP-Subscription-Id: sub_9f2a1c7e0b4d3f6a</programlisting>
     },
     "time:Instant": {
       "@id": "time:Instant",
-      "@context": {"timestamp": "time:inXSDDateTimeStamp"}
+      "@context": {"inXSDDateTimeStamp": "time:inXSDDateTimeStamp"}
     }
   },
   "@type": "InformationEnvelope",
@@ -4913,7 +5136,7 @@ X-MCP-Subscription-Id: sub_9f2a1c7e0b4d3f6a</programlisting>
       "confidence": 0.91,
       "phenomenonTime": {
         "@type": "time:Instant",
-        "timestamp": "2026-08-04T13:05:00.000Z"
+        "inXSDDateTimeStamp": "2026-08-04T13:05:00.000Z"
       },
       "resultTime": "2026-08-04T13:05:00.120Z",
       "provenance": {
@@ -4952,7 +5175,7 @@ X-MCP-Subscription-Id: sub_9f2a1c7e0b4d3f6a</programlisting>
       "confidence": 0.88,
       "phenomenonTime": {
         "@type": "time:Instant",
-        "timestamp": "2026-08-04T13:05:00.000Z"
+        "inXSDDateTimeStamp": "2026-08-04T13:05:00.000Z"
       },
       "resultTime": "2026-08-04T13:05:00.180Z",
       "provenance": {
@@ -5111,7 +5334,7 @@ data:         }
 data:       },
 data:       "time:Instant": {
 data:         "@id": "time:Instant",
-data:         "@context": {"timestamp": "time:inXSDDateTimeStamp"}
+data:         "@context": {"inXSDDateTimeStamp": "time:inXSDDateTimeStamp"}
 data:       }
 data:     },
 data:     "@type": "InformationEnvelope",
@@ -5124,7 +5347,7 @@ data:         "confidence": 0.90,
 data:         "resultTime": "2026-08-04T13:10:00.085Z",
 data:         "phenomenonTime": {
 data:           "@type": "time:Instant",
-data:           "timestamp": "2026-08-04T13:10:00.000Z"
+data:           "inXSDDateTimeStamp": "2026-08-04T13:10:00.000Z"
 data:         },
 data:         "provenance": {
 data:           "@type": "vendor:CameraProvenance",
@@ -5146,7 +5369,7 @@ data:         "confidence": 0.87,
 data:         "resultTime": "2026-08-04T13:10:00.085Z",
 data:         "phenomenonTime": {
 data:           "@type": "time:Instant",
-data:           "timestamp": "2026-08-04T13:10:00.000Z"
+data:           "inXSDDateTimeStamp": "2026-08-04T13:10:00.000Z"
 data:         },
 data:         "provenance": {
 data:           "@type": "vendor:CameraProvenance",
@@ -5417,7 +5640,7 @@ classes:
     },
     "time:Instant": {
       "@id": "time:Instant",
-      "@context": { "timestamp": "time:inXSDDateTimeStamp" }
+      "@context": { "inXSDDateTimeStamp": "time:inXSDDateTimeStamp" }
     },
     "hackathon2026:VehicleDetectionResult": {
       "@id": "hackathon2026:VehicleDetectionResult",
@@ -5437,7 +5660,7 @@ classes:
       "resultTime": "2026-11-03T10:15:00.120Z",
       "phenomenonTime": {
         "@type": "time:Instant",
-        "timestamp": "2026-11-03T10:15:00.000Z"
+        "inXSDDateTimeStamp": "2026-11-03T10:15:00.000Z"
       },
       "provenance": {
         "@type": "hackathon2026:ONVIFDevice",
@@ -5574,7 +5797,7 @@ classes:
     },
     "time:Instant": {
       "@id": "time:Instant",
-      "@context": { "timestamp": "time:inXSDDateTimeStamp" }
+      "@context": { "inXSDDateTimeStamp": "time:inXSDDateTimeStamp" }
     },
     "hackathon2026:VehicleDetectionResult": {
       "@id": "hackathon2026:VehicleDetectionResult",
@@ -5594,7 +5817,7 @@ classes:
       "resultTime": "2026-11-03T10:15:10.140Z",
       "phenomenonTime": {
         "@type": "time:Instant",
-        "timestamp": "2026-11-03T10:15:10.000Z"
+        "inXSDDateTimeStamp": "2026-11-03T10:15:10.000Z"
       },
       "provenance": {
         "@type": "hackathon2026:ONVIFDevice",
@@ -5753,13 +5976,13 @@ classes:
     },
     "time:Instant": {
       "@id": "time:Instant",
-      "@context": {"timestamp": "time:inXSDDateTimeStamp"}
+      "@context": {"inXSDDateTimeStamp": "time:inXSDDateTimeStamp"}
     },
     "time:Interval": {
       "@id": "time:Interval",
       "@context": {
-        "beginning": "time:hasBeginning",
-        "end": "time:hasEnd"
+        "hasBeginning": "time:hasBeginning",
+        "hasEnd": "time:hasEnd"
       }
     }
   },
@@ -5802,13 +6025,13 @@ classes:
       },
       "phenomenonTime": {
         "@type": "time:Interval",
-        "beginning": {
+        "hasBeginning": {
           "@type": "time:Instant",
-          "timestamp": "2026-11-03T10:15:00.000Z"
+          "inXSDDateTimeStamp": "2026-11-03T10:15:00.000Z"
         },
-        "end": {
+        "hasEnd": {
           "@type": "time:Instant",
-          "timestamp": "2026-11-03T10:15:10.000Z"
+          "inXSDDateTimeStamp": "2026-11-03T10:15:10.000Z"
         }
       },
       "hasResult": {
@@ -5947,6 +6170,11 @@ classes:
         "tolerance": "hackathon2026:tolerance",
         "rule": "hackathon2026:rule"
       }
+    },
+    "time": { "@id": "http://www.w3.org/2006/time#", "@prefix": true },
+    "time:Instant": {
+      "@id": "time:Instant",
+      "@context": { "inXSDDateTimeStamp": "time:inXSDDateTimeStamp" }
     }
   },
   "@type": "onvif:InformationEnvelope",
@@ -5957,8 +6185,8 @@ classes:
       "id": "a5e18c62-9f43-4b07-8d21-6c70e21fb945",
       "confidence": 0.99,
       "productionTime": {
-        "@type": "onvif:ISO8601Timestamp",
-        "timestamp": "2026-11-03T10:15:12.000Z"
+        "@type": "time:Instant",
+        "inXSDDateTimeStamp": "2026-11-03T10:15:12.000Z"
       },
       "provenance": {
         "@type": "hackathon2026:SoftwareService",
@@ -6151,8 +6379,15 @@ classes:
         "minimumConfidence": 0.75,
         "emitOnlyWhenExceeded": true,
         "validity": {
-          "@type": "onvif:ISO8601Interval",
-          "intervalString": "2026-11-03T08:00:00Z/2026-11-03T20:00:00Z"
+          "@type": "time:Interval",
+          "hasBeginning": {
+            "@type": "time:Instant",
+            "inXSDDateTimeStamp": "2026-11-03T08:00:00Z"
+          },
+          "hasEnd": {
+            "@type": "time:Instant",
+            "inXSDDateTimeStamp": "2026-11-03T20:00:00Z"
+          }
         },
         "dryRun": false
       }

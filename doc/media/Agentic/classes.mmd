@@ -1,7 +1,7 @@
 classDiagram
     direction TB
 
-    class InformationItem {
+    class InformationItem:::base {
         <<abstract>>
         +curie @type
         +UUID id
@@ -10,7 +10,7 @@ classDiagram
         +Extensible extensible
     }
 
-    class InformationEnvelope {
+    class InformationEnvelope:::base {
         +Any @context
         +curie @type
         +UUID id
@@ -19,7 +19,7 @@ classDiagram
         +Signature signature
     }
 
-    class Observation {
+    class Observation:::base {
         <<abstract>>
     }
 
@@ -29,15 +29,15 @@ classDiagram
         +SOSAProcedure usedProcedure
         +SOSAObservableProperty observedProperty
         +SOSASensor madeBySensor
-        +SOSATemporalEntity phenomenonTime
+        +TemporalEntity phenomenonTime
         +Iso8601Instant resultTime
     }
 
-    class ObservationsCollection {
+    class ObservationsCollection:::base {
         +UUID[] observations
     }
 
-    class Assessment {
+    class Assessment:::base {
         <<abstract>>
         +Time productionTime
         +AssessmentResult result
@@ -50,7 +50,7 @@ classDiagram
         +Extensible extensible
     }
 
-    class AssessmentResult {
+    class AssessmentResult:::base {
         <<abstract>>
         +curie @type
         +Extensible extensible
@@ -86,34 +86,19 @@ classDiagram
         +UUID id
     }
 
-    class SOSATemporalEntity:::sosa {
-        <<abstract>>
-        +curie @type
-        +UUID id
-    }
-
-    class SOSAInstant:::sosa {
-        +Iso8601Instant timestamp
-    }
-
-    class SOSAInterval:::sosa {
-        +SOSAInstant beginning
-        +SOSAInstant end
-    }
-
-    class Provenance {
+    class Provenance:::base {
         <<abstract>>
         +curie @type
         +Extensible extensible
     }
 
-    class Location {
+    class Location:::base {
         <<abstract>>
         +curie @type
         +Extensible extensible
     }
 
-    class Time {
+    class Time:::base {
         <<abstract>>
         +curie @type
         +Extensible extensible
@@ -165,32 +150,126 @@ classDiagram
         +integer maxConcurrentStreams
     }
 
-    class ISO8601Timestamp {
-        +Iso8601Instant timestamp
+    class DateTimeDescription:::time {
+        +string year
+        +string month
+        +string day
+    }
+    class DateTimeInterval:::time {
+        +GeneralDateTimeDescription hasDateTimeDescription
+        +datetime xsdDateTime (deprecated)
+    }
+    class Duration:::time {
+        +decimal numericDuration
+        +TemporalUnit unitType
+    }
+    class DurationDescription:::time
+    class GeneralDateTimeDescription:::time {
+        +TimeZone timeZone
+        +TemporalUnit unitType
+        +string year
+        +string month
+        +string day
+        +integer hour
+        +integer minute
+        +decimal second
+        +integer week
+        +integer dayOfYear
+        +DayOfWeek dayOfWeek
+        +MonthOfYear monthOfYear
+    }
+    class GeneralDurationDescription:::time {
+        +TRS hasTRS
+        +decimal years
+        +decimal months
+        +decimal weeks
+        +decimal days
+        +decimal hours
+        +decimal minutes
+        +decimal seconds
+    }
+    class Instant:::time {
+        +GeneralDateTimeDescription inDateTime
+        +TemporalPosition inTemporalPosition
+        +TimePosition inTimePosition
+        +date inXSDDate
+        +datetime inXSDDateTime (deprecated)
+        +Iso8601Instant inXSDDateTimeStamp
+        +string inXSDgYear
+        +string inXSDgYearMonth
+    }
+    class Interval:::time {
+        +Instant[] inside
+    }
+    class ProperInterval:::time {
+        +ProperInterval[] intervalBefore
+        +ProperInterval[] intervalAfter
+        +ProperInterval[] intervalMeets
+        +ProperInterval[] intervalMetBy
+        +ProperInterval[] intervalOverlaps
+        +ProperInterval[] intervalOverlappedBy
+        +ProperInterval[] intervalStarts
+        +ProperInterval[] intervalStartedBy
+        +ProperInterval[] intervalDuring
+        +ProperInterval[] intervalContains
+        +ProperInterval[] intervalFinishes
+        +ProperInterval[] intervalFinishedBy
+        +ProperInterval[] intervalEquals
+        +ProperInterval[] intervalDisjoint
+        +ProperInterval[] intervalIn
+    }
+    class TemporalDuration:::time {
+        <<abstract>>
+    }
+    class TemporalEntity:::time {
+        +TemporalEntity[] before
+        +TemporalEntity[] after
+        +Instant hasBeginning
+        +Instant hasEnd
+        +TemporalDuration[] hasTemporalDuration
+        +Duration[] hasDuration
+        +DurationDescription[] hasDurationDescription
+        +string[] hasXSDDuration
+    }
+    class TemporalPosition:::time {
+        <<abstract>>
+        +TRS hasTRS
+    }
+    class TimePosition:::time {
+        +decimal numericPosition
+        +string nominalPosition
+    }
+    class TimeZone:::time {
+        <<abstract>>
+    }
+    class IANATimeZone:::time {
+        +IANATimeZoneIdentifier identifier
+    }
+    class TRS:::time {
+        <<abstract>>
+    }
+    class RegisteredTRS:::time {
+        +TRSIdentifier identifier
     }
 
-    class ISO8601Interval {
-        +Iso8601IntervalString intervalString
-    }
-
-    class Extensible {
+    class Extensible:::base {
         <<abstract>>
         +curie @type
     }
 
-    class VendorExtension {
+    class VendorExtension:::base {
         +uri vendor_namespace
         +string name
         +Any value
     }
 
-    class VendorExtensible {
+    class VendorExtensible:::base {
         +VendorExtension[] vendorExtensions
     }
 
-    class Any
+    class Any:::base
 
-    class Signature {
+    class Signature:::base {
         <<abstract>>
         +curie @type
         +Extensible extensible
@@ -223,7 +302,7 @@ classDiagram
         +KeyFingerprint[] fingerprints
     }
 
-    class ItemDigest {
+    class ItemDigest:::base {
         +UUID item
         +Base64Binary digest
     }
@@ -254,11 +333,29 @@ classDiagram
     ToolResult <|-- SetEventStreamParametersResponse
     ToolCapabilities <|-- EventStreamCapabilities
 
-    Time <|-- ISO8601Timestamp
-    Time <|-- ISO8601Interval
+    Time <|-- TemporalDuration
+    Time <|-- TemporalEntity
+    Time <|-- TemporalPosition
+    Time <|-- TimeZone
+    Time <|-- TRS
 
-    SOSATemporalEntity <|-- SOSAInstant
-    SOSATemporalEntity <|-- SOSAInterval
+    TemporalEntity <|-- Instant
+    TemporalEntity <|-- Interval
+    Interval <|-- ProperInterval
+    ProperInterval <|-- DateTimeInterval
+    TemporalPosition <|-- TimePosition
+    TemporalPosition <|-- GeneralDateTimeDescription
+    GeneralDateTimeDescription <|-- DateTimeDescription
+    TemporalDuration <|-- Duration
+    TemporalDuration <|-- GeneralDurationDescription
+    GeneralDurationDescription <|-- DurationDescription
+    TimeZone <|-- IANATimeZone
+    TRS <|-- RegisteredTRS
+    TemporalPosition --> "1" TRS : hasTRS
+    GeneralDurationDescription --> "1" TRS : hasTRS
+    GeneralDateTimeDescription --> "0..1" TimeZone : timeZone
+
+
 
     Signature <|-- OnvifSignature
     SigningKey <|-- X509CertificateChain
@@ -282,9 +379,7 @@ classDiagram
     SOSAObservation ..> SOSAProcedure : usedProcedure
     SOSAObservation ..> SOSAObservableProperty : observedProperty
     SOSAObservation ..> SOSASensor : madeBySensor
-    SOSAObservation ..> SOSATemporalEntity : phenomenonTime
-    SOSAInterval --> "0..1" SOSAInstant : beginning
-    SOSAInterval --> "0..1" SOSAInstant : end
+    SOSAObservation ..> TemporalEntity : phenomenonTime
     SOSAExtendedFeatureOfInterest ..> Location : space
 
     Assessment --> "0..1" AssessmentResult : result
@@ -296,6 +391,8 @@ classDiagram
     PublicKeyIdentifier ..> "0..*" KeyFingerprint : fingerprints
     DevicePublicKey ..> "0..*" KeyFingerprint : fingerprints
 
+    classDef base fill:#ECECFF,stroke:#9370DB,color:#333
     classDef sosa fill:#e8f4fd,stroke:#2563eb,color:#1e3a8a
     classDef tool fill:#fff0d6,stroke:#b45309,color:#78350f
     classDef signature fill:#dcfce7,stroke:#15803d,color:#14532d
+    classDef time fill:#fef9c3,stroke:#ca8a04,color:#713f12

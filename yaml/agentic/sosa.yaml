@@ -5,7 +5,6 @@ prefixes:
   linkml: https://w3id.org/linkml/
   onvif: https://www.onvif.org/ver10/agentic/linkml/
   sosa: http://www.w3.org/ns/sosa/
-  time: http://www.w3.org/2006/time#
 imports:
   - linkml:types
   - base
@@ -170,135 +169,6 @@ classes:
         required: true
         description: UUID identifying the sensor.
 
-  SOSATemporalEntity:
-    abstract: true
-    class_uri: time:TemporalEntity
-    description: >-
-      Abstract base for an OWL-Time instant or interval denoting the time at
-      which the observation result applies. An optional UUID identifies the
-      temporal entity in the enclosing JSON-LD context.
-    attributes:
-      '@type':
-        designates_type: true
-        range: curie
-        required: true
-        pattern: '^(?!time:TemporalEntity$).+'
-        description: >-
-          The CURIE identifying the concrete temporal entity's class. The
-          pattern prevents the JSON Schema generator from accepting the
-          abstract base itself as an instance.
-      id:
-        range: UUID
-        required: false
-        all_of:
-          - range: UUID
-        description: UUID identifying the temporal entity, when known.
-
-  SOSAInstant:
-    is_a: SOSATemporalEntity
-    class_uri: time:Instant
-    description: >-
-      An OWL-Time instant, either described by a timestamp or referenced by
-      its UUID. A reference shall resolve to a complete description already
-      available to the client. A timestamp uses the same Iso8601Instant lexical
-      form as resultTime, but represents a time:Instant node rather than the
-      literal value of sosa:resultTime.
-    attributes:
-      timestamp:
-        range: Iso8601Instant
-        slot_uri: time:inXSDDateTimeStamp
-        required: false
-        all_of:
-          - range: Iso8601Instant
-        description: >-
-          The instant as an ISO 8601 date-time with a UTC designator or
-          explicit offset. Its RDF datatype is xsd:dateTimeStamp. An ONVIF
-          Client shall verify that the value is a valid xsd:dateTimeStamp;
-          the Iso8601Instant pattern checks its form, not its calendar validity.
-    rules:
-      - title: An anonymous instant requires a timestamp
-        preconditions:
-          slot_conditions:
-            id:
-              value_presence: ABSENT
-        postconditions:
-          slot_conditions:
-            timestamp:
-              value_presence: PRESENT
-
-  SOSAInterval:
-    is_a: SOSATemporalEntity
-    class_uri: time:Interval
-    description: >-
-      An OWL-Time interval, either described by a beginning and end or
-      referenced by its UUID. A reference shall resolve to a complete
-      description already available to the client. Each endpoint of a
-      complete interval is an SOSAInstant carrying a timestamp. An ONVIF
-      Client shall verify that both endpoints are valid date-times and that
-      the end is not before the beginning. The lexical patterns alone do not
-      enforce these conditions.
-
-      Intervals described only by a duration or repetition are not represented
-      by this class.
-    attributes:
-      beginning:
-        range: SOSAInstant
-        slot_uri: time:hasBeginning
-        inlined: true
-        required: false
-        # Endpoints must be complete instants, even when they have an id.
-        all_of:
-          - range: SOSAInstant
-            inlined: true
-            range_expression:
-              slot_conditions:
-                timestamp:
-                  value_presence: PRESENT
-        description: The beginning of the interval, as a complete instant.
-      end:
-        range: SOSAInstant
-        slot_uri: time:hasEnd
-        inlined: true
-        required: false
-        all_of:
-          - range: SOSAInstant
-            inlined: true
-            range_expression:
-              slot_conditions:
-                timestamp:
-                  value_presence: PRESENT
-        description: The end of the interval, as a complete instant.
-    rules:
-      - title: An anonymous interval requires both endpoints
-        preconditions:
-          slot_conditions:
-            id:
-              value_presence: ABSENT
-        postconditions:
-          slot_conditions:
-            beginning:
-              value_presence: PRESENT
-            end:
-              value_presence: PRESENT
-      - title: An interval beginning requires an end
-        preconditions:
-          slot_conditions:
-            beginning:
-              value_presence: PRESENT
-        postconditions:
-          slot_conditions:
-            end:
-              value_presence: PRESENT
-      - title: An interval end requires a beginning
-        preconditions:
-          slot_conditions:
-            end:
-              value_presence: PRESENT
-        postconditions:
-          slot_conditions:
-            beginning:
-              value_presence: PRESENT
-
   SOSAObservation:
     abstract: false
     is_a: Observation
@@ -369,16 +239,15 @@ classes:
         required: false
         description: The sensor that made the observation, as a concrete SOSASensor subclass.
       phenomenonTime:
-        range: SOSATemporalEntity
+        range: TemporalEntity
         slot_uri: sosa:phenomenonTime
         inlined: true
         required: false
         description: >-
           The OWL-Time entity at which the result applies to the feature of
-          interest, represented as an SOSAInstant or SOSAInterval, either
-          described inline or referenced by UUID with its concrete type. A
-          reference shall resolve to a complete, type-consistent description
-          already available to the client. It is not necessarily the result time.
+          interest, represented as a TemporalEntity of the time schema, such as
+          an Instant or an Interval, with its concrete type. It is not
+          necessarily the result time.
       resultTime:
         range: Iso8601Instant
         slot_uri: sosa:resultTime
