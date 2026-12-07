@@ -4,22 +4,32 @@ description: ONVIF Agentic Service time schema
 prefixes:
   linkml: https://w3id.org/linkml/
   onvif: https://www.onvif.org/ver10/agentic/linkml/
+  time: http://www.w3.org/2006/time#
 imports:
   - linkml:types
   - common
+  - enums
 default_prefix: onvif
 default_range: string
 
 # Every lexical constraint on a temporal value of this model is declared here, on
-# a type, and never on a slot: the three types below are the three temporal forms
-# the model admits, and a slot that carries one of them declares only its range.
+# a type, and never on a slot: the two types below are the two lexical forms of
+# an instant the model admits, and a slot that carries one of them declares only
+# its range.
 #
-# All three restate the same instant sub-expression instead of sharing it,
+# Both restate the same instant sub-expression instead of sharing it,
 # because LinkML offers no working way to factor a fragment of a pattern:
 # settings together with structured_pattern emit no pattern at all, and a type
 # declared with typeof does not carry over the pattern of the type it refers to.
-# The repetition is therefore deliberate, and the three patterns have to be kept
+# The repetition is therefore deliberate, and the two patterns have to be kept
 # in step by hand.
+#
+# The classes below other than Time, IANATimeZone and RegisteredTRS are the
+# classes of the W3C OWL-Time ontology (http://www.w3.org/2006/time#), with the
+# OWL-Time class hierarchy, and their attributes are the OWL-Time properties
+# whose domain is that class. Each carries the OWL-Time IRI as its class_uri or
+# slot_uri, so that the type designator of a time object is an OWL-Time CURIE
+# such as time:Instant.
 types:
 
   Iso8601Instant:
@@ -56,77 +66,432 @@ types:
       it uses Iso8601Instant instead, which also admits an explicit offset.
     pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$'
 
-  Iso8601IntervalString:
-    typeof: string
-    description: >-
-      A time interval expressed as a single ISO 8601 string, for example
-      2026-09-09T15:00:00Z/2026-09-09T16:00:00Z, 2026-09-09T15:00:00Z/P1M or
-      R5/2026-09-09T15:00:00Z/P1M.
-
-      Three of the interval forms ISO 8601 admits are carried in one string, and
-      the pattern admits exactly those three: a start and an end instant, a start
-      instant and a duration, and either of the two preceded by a repetition
-      marker. An interval that begins with a duration and ends with an instant is
-      a fourth ISO 8601 form and is not used by this model, so the pattern
-      rejects it: every interval of this model begins at a known instant.
-
-      Every instant appearing in the string is subject to the same requirement
-      Iso8601Instant states, and shall carry the UTC designator or an explicit
-      offset.
-    pattern: '^(R\d*/)?\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})/(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})|P((\d+[YMWD])+(T(\d+(\.\d+)?[HMS])+)?|T(\d+(\.\d+)?[HMS])+))$'
-
 classes:
 
   Time:
     abstract: true
     description: >-
-      Abstract production-time descriptor for an InformationItem.
+      Abstract root of the OWL-Time classes of this model. It is the range of
+      the productionTime of an Assessment, and its TemporalEntity branch is the
+      range of the phenomenonTime of a SOSAObservation.
     attributes:
       '@type':
         designates_type: true
         range: curie
         required: true
         description: >-
-          The CURIE of the concrete time descriptor this object instantiates,
-          for example onvif:ISO8601Timestamp. It is required for the reason
+          The CURIE of the concrete OWL-Time class this object instantiates,
+          for example time:Instant. It is required for the reason
           given for the type designator of InformationItem.
       extensible:
         range: Extensible
         required: false
         description: Optional vendor extension container.
 
-  ISO8601Timestamp:
-    abstract: false
-    is_a: Time
-    description: >-
-      An ISO 8601 timestamp is an internationally agreed-upon format for
-      representing dates and times as YYYY-MM-DDTHH:MM:SS
-      (e.g., 2026-09-09T15:54:00), designed to be clear for both humans
-      and machines
+  DateTimeDescription:
+    is_a: GeneralDateTimeDescription
+    class_uri: time:DateTimeDescription
+    description: OWL-Time description of a date and time using calendar components.
     attributes:
-      timestamp:
-        range: Iso8601Instant
-        required: true
-        description: >-
-          The ISO 8601 timestamp. It shall carry the UTC designator or an
-          explicit offset, so that the instant it denotes is unambiguous for a
-          recipient in another time zone; the Iso8601Instant type is what
-          enforces that form, a datetime range alone enforcing nothing.
+      year:
+        slot_uri: time:year
+        range: string
+        description: Gregorian calendar year, corresponding to xsd:gYear.
+      month:
+        slot_uri: time:month
+        range: string
+        description: Gregorian calendar month, corresponding to xsd:gMonth.
+      day:
+        slot_uri: time:day
+        range: string
+        description: Gregorian calendar day, corresponding to xsd:gDay.
 
-  ISO8601Interval:
-    abstract: false
-    is_a: Time
-    description: >-
-      An ISO 8601 time interval represented as a single string
-      (e.g., '2026-09-09T15:00:00Z/2026-09-09T16:00:00Z' or
-      '2026-09-09T15:00:00Z/P1M' or 'R5/2026-09-09T15:00:00Z/P1M').
+  DateTimeInterval:
+    is_a: ProperInterval
+    class_uri: time:DateTimeInterval
+    description: OWL-Time interval described by date-time values.
     attributes:
-      intervalString:
-        range: Iso8601IntervalString
+      hasDateTimeDescription:
+        slot_uri: time:hasDateTimeDescription
+        range: GeneralDateTimeDescription
+        description: Structured date-time description defining the interval boundaries.
+      xsdDateTime:
+        slot_uri: time:xsdDateTime
+        range: datetime
+        deprecated: Use hasDateTimeDescription instead.
+        description: Deprecated compact representation of a date-time interval.
+
+  Duration:
+    is_a: TemporalDuration
+    class_uri: time:Duration
+    description: OWL-Time temporal duration expressed in temporal units.
+    attributes:
+      numericDuration:
+        slot_uri: time:numericDuration
+        range: decimal
+        required: true
+        description: Duration value scaled by a temporal unit.
+      unitType:
+        slot_uri: time:unitType
+        range: TemporalUnit
+        required: true
+        description: Temporal unit used to scale the duration.
+
+  DurationDescription:
+    is_a: GeneralDurationDescription
+    class_uri: time:DurationDescription
+    description: OWL-Time duration described with calendar and clock components.
+
+  GeneralDateTimeDescription:
+    is_a: TemporalPosition
+    class_uri: time:GeneralDateTimeDescription
+    description: OWL-Time date-time description independent of a specific calendar.
+    attributes:
+      timeZone:
+        slot_uri: time:timeZone
+        range: TimeZone
+        description: Time zone for the clock elements.
+      unitType:
+        slot_uri: time:unitType
+        range: TemporalUnit
+        required: true
+        description: Temporal unit indicating the precision of the position.
+      year:
+        slot_uri: time:year
+        range: string
+        description: Year position in the selected calendar.
+      month:
+        slot_uri: time:month
+        range: string
+        description: Month position in the selected calendar.
+      day:
+        slot_uri: time:day
+        range: string
+        description: Day position in the selected calendar.
+      hour:
+        slot_uri: time:hour
+        range: integer
+        description: Hour position in the calendar-clock system.
+      minute:
+        slot_uri: time:minute
+        range: integer
+        description: Minute position in the calendar-clock system.
+      second:
+        slot_uri: time:second
+        range: decimal
+        description: Second position in the calendar-clock system.
+      week:
+        slot_uri: time:week
+        range: integer
+        description: Week number within the year.
+      dayOfYear:
+        slot_uri: time:dayOfYear
+        range: integer
+        minimum_value: 0
+        description: Number of the day within the year.
+      dayOfWeek:
+        slot_uri: time:dayOfWeek
+        range: DayOfWeek
+        description: Day of the week, one of the OWL-Time day individuals.
+      monthOfYear:
+        slot_uri: time:monthOfYear
+        range: MonthOfYear
+        description: Named month of the Gregorian calendar.
+
+  GeneralDurationDescription:
+    is_a: TemporalDuration
+    class_uri: time:GeneralDurationDescription
+    description: OWL-Time duration described using temporal-unit components.
+    attributes:
+      hasTRS:
+        slot_uri: time:hasTRS
+        range: TRS
+        required: true
+        description: Temporal reference system used for the duration components.
+      years:
+        slot_uri: time:years
+        range: decimal
+        description: Duration component expressed in years.
+      months:
+        slot_uri: time:months
+        range: decimal
+        description: Duration component expressed in months.
+      weeks:
+        slot_uri: time:weeks
+        range: decimal
+        description: Duration component expressed in weeks.
+      days:
+        slot_uri: time:days
+        range: decimal
+        description: Duration component expressed in days.
+      hours:
+        slot_uri: time:hours
+        range: decimal
+        description: Duration component expressed in hours.
+      minutes:
+        slot_uri: time:minutes
+        range: decimal
+        description: Duration component expressed in minutes.
+      seconds:
+        slot_uri: time:seconds
+        range: decimal
+        description: Duration component expressed in seconds.
+
+  Instant:
+    is_a: TemporalEntity
+    class_uri: time:Instant
+    description: OWL-Time temporal entity with zero extent.
+    attributes:
+      inDateTime:
+        slot_uri: time:inDateTime
+        range: GeneralDateTimeDescription
+        description: Position described with calendar-clock components.
+      inTemporalPosition:
+        slot_uri: time:inTemporalPosition
+        range: TemporalPosition
+        description: Temporal position of the instant.
+      inTimePosition:
+        slot_uri: time:inTimePosition
+        range: TimePosition
+        description: Position expressed as a coordinate or nominal value.
+      inXSDDate:
+        slot_uri: time:inXSDDate
+        range: date
+        description: Position expressed as an XML Schema date.
+      inXSDDateTime:
+        slot_uri: time:inXSDDateTime
+        range: datetime
+        deprecated: Use inXSDDateTimeStamp instead.
+        description: Deprecated position expressed as an XML Schema date-time.
+      inXSDDateTimeStamp:
+        slot_uri: time:inXSDDateTimeStamp
+        range: Iso8601Instant
+        description: Position expressed as an XML Schema date-time stamp.
+      inXSDgYear:
+        slot_uri: time:inXSDgYear
+        range: string
+        description: Position expressed as an XML Schema Gregorian year.
+      inXSDgYearMonth:
+        slot_uri: time:inXSDgYearMonth
+        range: string
+        description: Position expressed as an XML Schema Gregorian year and month.
+
+  Interval:
+    is_a: TemporalEntity
+    class_uri: time:Interval
+    description: OWL-Time temporal entity with an extent.
+    attributes:
+      inside:
+        slot_uri: time:inside
+        range: Instant
+        multivalued: true
+        description: Instant that falls strictly inside the interval.
+
+  ProperInterval:
+    is_a: Interval
+    class_uri: time:ProperInterval
+    description: OWL-Time interval with non-zero extent.
+    attributes:
+      intervalBefore:
+        slot_uri: time:intervalBefore
+        range: ProperInterval
+        multivalued: true
+        description: This interval ends before the other interval begins.
+      intervalAfter:
+        slot_uri: time:intervalAfter
+        range: ProperInterval
+        multivalued: true
+        description: This interval begins after the other interval ends.
+      intervalMeets:
+        slot_uri: time:intervalMeets
+        range: ProperInterval
+        multivalued: true
+        description: This interval ends where the other interval begins.
+      intervalMetBy:
+        slot_uri: time:intervalMetBy
+        range: ProperInterval
+        multivalued: true
+        description: This interval begins where the other interval ends.
+      intervalOverlaps:
+        slot_uri: time:intervalOverlaps
+        range: ProperInterval
+        multivalued: true
+        description: This interval overlaps the beginning of the other interval.
+      intervalOverlappedBy:
+        slot_uri: time:intervalOverlappedBy
+        range: ProperInterval
+        multivalued: true
+        description: This interval is overlapped by the other interval.
+      intervalStarts:
+        slot_uri: time:intervalStarts
+        range: ProperInterval
+        multivalued: true
+        description: This interval shares its beginning with the other interval.
+      intervalStartedBy:
+        slot_uri: time:intervalStartedBy
+        range: ProperInterval
+        multivalued: true
+        description: This interval is started by the other interval.
+      intervalDuring:
+        slot_uri: time:intervalDuring
+        range: ProperInterval
+        multivalued: true
+        description: This interval occurs strictly within the other interval.
+      intervalContains:
+        slot_uri: time:intervalContains
+        range: ProperInterval
+        multivalued: true
+        description: This interval strictly contains the other interval.
+      intervalFinishes:
+        slot_uri: time:intervalFinishes
+        range: ProperInterval
+        multivalued: true
+        description: This interval shares its end with the other interval.
+      intervalFinishedBy:
+        slot_uri: time:intervalFinishedBy
+        range: ProperInterval
+        multivalued: true
+        description: This interval is finished by the other interval.
+      intervalEquals:
+        slot_uri: time:intervalEquals
+        range: ProperInterval
+        multivalued: true
+        description: This interval has the same beginning and end as the other interval.
+      intervalDisjoint:
+        slot_uri: time:intervalDisjoint
+        range: ProperInterval
+        multivalued: true
+        description: This interval is disjoint from the other interval.
+      intervalIn:
+        slot_uri: time:intervalIn
+        range: ProperInterval
+        multivalued: true
+        description: This interval is within the other interval, including a boundary.
+
+  TemporalDuration:
+    is_a: Time
+    abstract: true
+    class_uri: time:TemporalDuration
+    description: OWL-Time temporal extent expressed as a duration.
+
+  TemporalEntity:
+    is_a: Time
+    class_uri: time:TemporalEntity
+    description: OWL-Time temporal interval or instant.
+    attributes:
+      before:
+        slot_uri: time:before
+        range: TemporalEntity
+        multivalued: true
+        description: Temporal entity that occurs later than this entity.
+      after:
+        slot_uri: time:after
+        range: TemporalEntity
+        multivalued: true
+        description: Temporal entity that occurs earlier than this entity.
+      hasBeginning:
+        slot_uri: time:hasBeginning
+        range: Instant
+        description: >-
+          Beginning instant of this temporal entity. OWL-Time does not restrict
+          its cardinality; this model admits at most one beginning.
+      hasEnd:
+        slot_uri: time:hasEnd
+        range: Instant
+        description: >-
+          End instant of this temporal entity. OWL-Time does not restrict its
+          cardinality; this model admits at most one end.
+      hasTemporalDuration:
+        slot_uri: time:hasTemporalDuration
+        range: TemporalDuration
+        multivalued: true
+        description: Duration of this temporal entity.
+      hasDuration:
+        slot_uri: time:hasDuration
+        range: Duration
+        multivalued: true
+        description: Duration expressed as a scaled value.
+      hasDurationDescription:
+        slot_uri: time:hasDurationDescription
+        range: DurationDescription
+        multivalued: true
+        description: Duration expressed using calendar-clock components.
+      hasXSDDuration:
+        slot_uri: time:hasXSDDuration
+        range: string
+        multivalued: true
+        description: Duration expressed as an XML Schema duration.
+
+  TemporalPosition:
+    is_a: Time
+    abstract: true
+    class_uri: time:TemporalPosition
+    description: OWL-Time position on a temporal reference system.
+    attributes:
+      hasTRS:
+        slot_uri: time:hasTRS
+        range: TRS
+        required: true
+        description: Temporal reference system used for this position.
+
+  TimePosition:
+    is_a: TemporalPosition
+    class_uri: time:TimePosition
+    description: OWL-Time temporal position represented as a coordinate or nominal value.
+    attributes:
+      numericPosition:
+        slot_uri: time:numericPosition
+        range: decimal
+        description: Numeric coordinate within the temporal reference system.
+      nominalPosition:
+        slot_uri: time:nominalPosition
+        range: string
+        description: Nominal value within the temporal reference system.
+
+  TimeZone:
+    is_a: Time
+    abstract: true
+    class_uri: time:TimeZone
+    description: >-
+      OWL-Time time zone used to interpret local times. OWL-Time defines it as a
+      stub without properties, to be specialised by concrete time zone
+      implementations.
+
+  IANATimeZone:
+    is_a: TimeZone
+    description: Time zone identified by an entry of the IANA Time Zone Database.
+    attributes:
+      identifier:
+        range: IANATimeZoneIdentifier
         required: true
         description: >-
-          The time interval formatted according to the ISO 8601 standard. The
-          three forms admitted, the fourth one excluded and the requirement that
-          every instant in the string carry the UTC designator or an explicit
-          offset are all stated by the Iso8601IntervalString type, which is what
-          enforces them.
+          IANA Time Zone Database identifier of the time zone, for example
+          Europe/Rome.
+
+  TRS:
+    is_a: Time
+    abstract: true
+    class_uri: time:TRS
+    description: >-
+      OWL-Time temporal reference system. OWL-Time defines it without
+      properties; concrete reference systems are provided by its subclasses.
+
+  RegisteredTRS:
+    is_a: TRS
+    description: >-
+      Temporal reference system identified by an entry of a public registry,
+      such as the OGC definitions server.
+    attributes:
+      identifier:
+        range: TRSIdentifier
+        required: true
+        description: Identifier of the registered temporal reference system.
+
+slots:
+  hasTime:
+    slot_uri: time:hasTime
+    range: TemporalEntity
+    description: >-
+      Generic OWL-Time association to a temporal entity. The ontology does not
+      constrain its domain, so it is declared as a reusable slot rather than as
+      a member of one specific time class.

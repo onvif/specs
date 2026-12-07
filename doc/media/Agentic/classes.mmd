@@ -1,0 +1,398 @@
+classDiagram
+    direction TB
+
+    class InformationItem:::base {
+        <<abstract>>
+        +curie @type
+        +UUID id
+        +Likelihood confidence
+        +Provenance provenance
+        +Extensible extensible
+    }
+
+    class InformationEnvelope:::base {
+        +Any @context
+        +curie @type
+        +UUID id
+        +InformationItem[] items
+        +ItemDigest[] hashes
+        +Signature signature
+    }
+
+    class Observation:::base {
+        <<abstract>>
+    }
+
+    class SOSAObservation:::sosa {
+        +SOSAObservationResult hasResult
+        +SOSAFeatureOfInterest hasFeatureOfInterest
+        +SOSAProcedure usedProcedure
+        +SOSAObservableProperty observedProperty
+        +SOSASensor madeBySensor
+        +TemporalEntity phenomenonTime
+        +Iso8601Instant resultTime
+    }
+
+    class ObservationsCollection:::base {
+        +UUID[] observations
+    }
+
+    class Assessment:::base {
+        <<abstract>>
+        +Time productionTime
+        +AssessmentResult result
+        +UUID[] supportedBy
+    }
+
+    class SOSAObservationResult:::sosa {
+        <<abstract>>
+        +curie @type
+        +Extensible extensible
+    }
+
+    class AssessmentResult:::base {
+        <<abstract>>
+        +curie @type
+        +Extensible extensible
+    }
+
+    class SOSAFeatureOfInterest:::sosa {
+        <<abstract>>
+        +curie @type
+        +UUID id
+    }
+
+    class SOSAExtendedFeatureOfInterest:::sosa {
+        <<abstract>>
+        +curie @type
+        +Location space
+    }
+
+    class SOSAProcedure:::sosa {
+        <<abstract>>
+        +curie @type
+        +UUID id
+    }
+
+    class SOSAObservableProperty:::sosa {
+        <<abstract>>
+        +curie @type
+        +UUID id
+    }
+
+    class SOSASensor:::sosa {
+        <<abstract>>
+        +curie @type
+        +UUID id
+    }
+
+    class Provenance:::base {
+        <<abstract>>
+        +curie @type
+        +Extensible extensible
+    }
+
+    class Location:::base {
+        <<abstract>>
+        +curie @type
+        +Extensible extensible
+    }
+
+    class Time:::base {
+        <<abstract>>
+        +curie @type
+        +Extensible extensible
+    }
+
+    class ToolConfig:::tool {
+        <<abstract>>
+        +Extensible extensible
+    }
+
+    class ToolResult:::tool {
+        <<abstract>>
+        +Extensible extensible
+    }
+
+    class ToolCapabilities:::tool {
+        <<abstract>>
+        +Extensible extensible
+    }
+
+    class GetStatus:::tool
+
+    class ActiveExecution:::tool {
+        +string name
+        +string taskId
+    }
+
+    class GetStatusResponse:::tool {
+        +AgenticEngineState state
+        +ActiveExecution[] activeExecutions
+        +string engineVersion
+    }
+
+    class SetEventStreamParametersRequest:::tool {
+        +integer keepaliveIntervalMs
+        +integer subscriptionId
+    }
+
+    class SetEventStreamParametersResponse:::tool {
+        +integer appliedKeepaliveIntervalMs
+        +boolean clamped
+        +integer[] affectedStreams
+    }
+
+    class EventStreamCapabilities:::tool {
+        +integer defaultKeepaliveIntervalMs
+        +integer minKeepaliveIntervalMs
+        +integer maxKeepaliveIntervalMs
+        +integer maxConcurrentStreams
+    }
+
+    class DateTimeDescription:::time {
+        +string year
+        +string month
+        +string day
+    }
+    class DateTimeInterval:::time {
+        +GeneralDateTimeDescription hasDateTimeDescription
+        +datetime xsdDateTime (deprecated)
+    }
+    class Duration:::time {
+        +decimal numericDuration
+        +TemporalUnit unitType
+    }
+    class DurationDescription:::time
+    class GeneralDateTimeDescription:::time {
+        +TimeZone timeZone
+        +TemporalUnit unitType
+        +string year
+        +string month
+        +string day
+        +integer hour
+        +integer minute
+        +decimal second
+        +integer week
+        +integer dayOfYear
+        +DayOfWeek dayOfWeek
+        +MonthOfYear monthOfYear
+    }
+    class GeneralDurationDescription:::time {
+        +TRS hasTRS
+        +decimal years
+        +decimal months
+        +decimal weeks
+        +decimal days
+        +decimal hours
+        +decimal minutes
+        +decimal seconds
+    }
+    class Instant:::time {
+        +GeneralDateTimeDescription inDateTime
+        +TemporalPosition inTemporalPosition
+        +TimePosition inTimePosition
+        +date inXSDDate
+        +datetime inXSDDateTime (deprecated)
+        +Iso8601Instant inXSDDateTimeStamp
+        +string inXSDgYear
+        +string inXSDgYearMonth
+    }
+    class Interval:::time {
+        +Instant[] inside
+    }
+    class ProperInterval:::time {
+        +ProperInterval[] intervalBefore
+        +ProperInterval[] intervalAfter
+        +ProperInterval[] intervalMeets
+        +ProperInterval[] intervalMetBy
+        +ProperInterval[] intervalOverlaps
+        +ProperInterval[] intervalOverlappedBy
+        +ProperInterval[] intervalStarts
+        +ProperInterval[] intervalStartedBy
+        +ProperInterval[] intervalDuring
+        +ProperInterval[] intervalContains
+        +ProperInterval[] intervalFinishes
+        +ProperInterval[] intervalFinishedBy
+        +ProperInterval[] intervalEquals
+        +ProperInterval[] intervalDisjoint
+        +ProperInterval[] intervalIn
+    }
+    class TemporalDuration:::time {
+        <<abstract>>
+    }
+    class TemporalEntity:::time {
+        +TemporalEntity[] before
+        +TemporalEntity[] after
+        +Instant hasBeginning
+        +Instant hasEnd
+        +TemporalDuration[] hasTemporalDuration
+        +Duration[] hasDuration
+        +DurationDescription[] hasDurationDescription
+        +string[] hasXSDDuration
+    }
+    class TemporalPosition:::time {
+        <<abstract>>
+        +TRS hasTRS
+    }
+    class TimePosition:::time {
+        +decimal numericPosition
+        +string nominalPosition
+    }
+    class TimeZone:::time {
+        <<abstract>>
+    }
+    class IANATimeZone:::time {
+        +IANATimeZoneIdentifier identifier
+    }
+    class TRS:::time {
+        <<abstract>>
+    }
+    class RegisteredTRS:::time {
+        +TRSIdentifier identifier
+    }
+
+    class Extensible:::base {
+        <<abstract>>
+        +curie @type
+    }
+
+    class VendorExtension:::base {
+        +uri vendor_namespace
+        +string name
+        +Any value
+    }
+
+    class VendorExtensible:::base {
+        +VendorExtension[] vendorExtensions
+    }
+
+    class Any:::base
+
+    class Signature:::base {
+        <<abstract>>
+        +curie @type
+        +Extensible extensible
+    }
+
+    class OnvifSignature:::signature {
+        +CanonicalizationAlgorithm canonicalizationAlgorithm
+        +DigestAlgorithm digestAlgorithm
+        +SignatureAlgorithm signatureAlgorithm
+        +Iso8601UtcInstant created
+        +SigningKey key
+        +Base64Binary envelopeDigest
+        +Base64Binary signatureValue
+    }
+
+    class SigningKey:::signature {
+        <<abstract>>
+        +curie @type
+        +Extensible extensible
+    }
+
+    class X509CertificateChain:::signature {
+        +string[] certificateChain
+        +boolean userProvisioned
+    }
+
+    class PublicKeyIdentifier:::signature {
+        +KeyID keyId
+        +uri verificationMethod
+        +KeyFingerprint[] fingerprints
+    }
+
+    class ItemDigest:::base {
+        +UUID item
+        +Base64Binary digest
+    }
+
+    class KeyFingerprint:::signature {
+        +DigestAlgorithm algorithm
+        +Base64Binary value
+    }
+
+    class DevicePublicKey:::signature {
+        +KeyID keyId
+        +KeyFingerprint[] fingerprints
+        +string subjectPublicKeyInfo
+        +Extensible extensible
+    }
+
+    InformationItem <|-- Observation
+    InformationItem <|-- Assessment
+    InformationItem <|-- ObservationsCollection
+    Observation <|-- SOSAObservation
+    SOSAFeatureOfInterest <|-- SOSAExtendedFeatureOfInterest
+    Extensible <|-- VendorExtension
+    Extensible <|-- VendorExtensible
+
+    ToolConfig <|-- GetStatus
+    ToolConfig <|-- SetEventStreamParametersRequest
+    ToolResult <|-- GetStatusResponse
+    ToolResult <|-- SetEventStreamParametersResponse
+    ToolCapabilities <|-- EventStreamCapabilities
+
+    Time <|-- TemporalDuration
+    Time <|-- TemporalEntity
+    Time <|-- TemporalPosition
+    Time <|-- TimeZone
+    Time <|-- TRS
+
+    TemporalEntity <|-- Instant
+    TemporalEntity <|-- Interval
+    Interval <|-- ProperInterval
+    ProperInterval <|-- DateTimeInterval
+    TemporalPosition <|-- TimePosition
+    TemporalPosition <|-- GeneralDateTimeDescription
+    GeneralDateTimeDescription <|-- DateTimeDescription
+    TemporalDuration <|-- Duration
+    TemporalDuration <|-- GeneralDurationDescription
+    GeneralDurationDescription <|-- DurationDescription
+    TimeZone <|-- IANATimeZone
+    TRS <|-- RegisteredTRS
+    TemporalPosition --> "1" TRS : hasTRS
+    GeneralDurationDescription --> "1" TRS : hasTRS
+    GeneralDateTimeDescription --> "0..1" TimeZone : timeZone
+
+
+
+    Signature <|-- OnvifSignature
+    SigningKey <|-- X509CertificateChain
+    SigningKey <|-- PublicKeyIdentifier
+
+    InformationEnvelope "1" o-- "1..*" InformationItem : items
+    InformationEnvelope "1" o-- "0..*" ItemDigest : hashes
+    InformationEnvelope "1" --> "0..1" Signature : signature
+
+    Assessment --> "1" Time : productionTime
+    InformationItem --> "1" Provenance : provenance
+    InformationItem ..> Extensible : extensible
+
+    ToolConfig ..> Extensible : extensible
+    ToolResult ..> Extensible : extensible
+    ToolCapabilities ..> Extensible : extensible
+    GetStatusResponse ..> ActiveExecution : activeExecutions
+
+    SOSAObservation --> "1" SOSAObservationResult : hasResult
+    SOSAObservation ..> SOSAFeatureOfInterest : hasFeatureOfInterest
+    SOSAObservation ..> SOSAProcedure : usedProcedure
+    SOSAObservation ..> SOSAObservableProperty : observedProperty
+    SOSAObservation ..> SOSASensor : madeBySensor
+    SOSAObservation ..> TemporalEntity : phenomenonTime
+    SOSAExtendedFeatureOfInterest ..> Location : space
+
+    Assessment --> "0..1" AssessmentResult : result
+    Assessment ..> "1..*" InformationItem : supportedBy
+
+    ObservationsCollection ..> "1..*" Observation : observations
+
+    OnvifSignature --> "1" SigningKey : key
+    PublicKeyIdentifier ..> "0..*" KeyFingerprint : fingerprints
+    DevicePublicKey ..> "0..*" KeyFingerprint : fingerprints
+
+    classDef base fill:#ECECFF,stroke:#9370DB,color:#333
+    classDef sosa fill:#e8f4fd,stroke:#2563eb,color:#1e3a8a
+    classDef tool fill:#fff0d6,stroke:#b45309,color:#78350f
+    classDef signature fill:#dcfce7,stroke:#15803d,color:#14532d
+    classDef time fill:#fef9c3,stroke:#ca8a04,color:#713f12
