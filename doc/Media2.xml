@@ -263,6 +263,14 @@
     <para role="reference">&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.onvif.org/onvif/specs/stream/ONVIF-WebRTC-Spec.pdf"></link>&gt;</para>
     <para>ONVIF Security Service Specification</para>
     <para role="reference">&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://www.onvif.org/specs/srv/security/ONVIF-Security-Service-Spec.pdf"></link>&gt;</para>
+    <para>RFC 3711 - The Secure Real-time Transport Protocol (SRTP)</para>
+    <para role="reference">&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://tools.ietf.org/html/rfc3711"></link>&gt;</para>
+    <para>RFC 7714 - AES-GCM Authenticated Encryption in the Secure Real-time Transport Protocol (SRTP)</para>
+    <para role="reference">&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://tools.ietf.org/html/rfc7714"></link>&gt;</para>
+    <para>RFC 8285 - A General Mechanism for RTP Header Extensions</para>
+    <para role="reference">&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://tools.ietf.org/html/rfc8285"></link>&gt;</para>
+    <para>RFC 3551 - RTP Profile for Audio and Video Conferences with Minimal Control</para>
+    <para role="reference">&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://tools.ietf.org/html/rfc3551"></link>&gt;</para>
   </chapter>
   <chapter>
     <title>Terms and Definitions</title>
@@ -1058,7 +1066,8 @@
         </itemizedlist>
         <para>The VideoEncoderConfiguration structure also contains multicast parameters. </para>
         <para>If the whole RateControl parameter structure is missing the current state of rate control is undefined and vendor specific. A device that supports disabling of the rate control mechanisms shall reflect that by omitting the RateControl element when disabled; otherwise it shall return the current values used for RateControl. If RateControl is missing, the respective options define whether a RateControl element can be (re-)added.</para>
-        <para>The resolution's width and height are based on the Bounds field of the VideoSourceConfiguration. Therefore, if there is a 90-degree rotation, the width will represent the height of the encoded video, and the height will represent the width of the encoded video.</para>
+        <para>To further reduce bitrate, the device may lower encoding quality in regions of lesser importance, controlled by the EncodingStrategy parameter. Values are defined in EncodingStrategiesSupported. Encoding efficiency can be enhanced by enabling DynamicGov and DynamicFps. DynamicGov can be constrained using MaxGovLength that must be higher than GovLength and DynamicFps can be constrained with MinFramerate that must be higher than 0.</para>
+		<para>The resolution's width and height are based on the Bounds field of the VideoSourceConfiguration. Therefore, if there is a 90-degree rotation, the width will represent the height of the encoded video, and the height will represent the width of the encoded video.</para>
       </section>
       <section>
         <title>Audio source configuration</title>
@@ -1138,39 +1147,6 @@
             </listitem>
           </itemizedlist>
           <para>Acoustic echo cancellation is out of ONVIF scope.</para>
-        </section>
-        <section xml:id="SetEQPreset">
-          <title>SetEQPreset</title>
-          <para>This command configures the Audio EQPreset, provided it is supported. Refer to the <emphasis role="bold">AudioOutputConfigurationOptions</emphasis> response, associated with the audio output, to verify whether the EQPreset is supported and configurable.</para>
-          <para>When <emphasis role="bold">isFrequencyDecibelEditable</emphasis> is signaled as true, the device shall accept any decibel value provided as input, automatically adjust it within its operating range, and return the adjusted value in a subsequent get operation.</para>
-          <para>When a specific EQPreset is designated as the default, it will become active whenever the scheduler is inactive. Additionally, in the event of any conflicts within the scheduler, the default preset will remain active. Only one preset can be set as the default among the EQ presets linked to an audio output. If all presets have isDefault parameter set to false, the device may automatically select one preset as the default.</para>
-          <variablelist role="op">
-          <varlistentry>
-            <term>request</term>
-            <listitem>
-              <para role="param">Configuration  - [tt:EQPreset]</para>
-            </listitem>
-          </varlistentry>
-          <varlistentry>
-            <term>response</term>
-            <listitem>
-              <para role="text">This message is empty.</para>
-            </listitem>
-          </varlistentry>
-          <varlistentry>
-            <term>faults</term>
-            <listitem>
-              <para role="param">env:Sender - ter:InvalidArgVal - ter:NoConfig</para>
-              <para role="text">The requested configuration does not exist in the given context.</para>
-            </listitem>
-          </varlistentry>
-          <varlistentry>
-            <term>access class</term>
-            <listitem>
-              <para role="access">WRITE_SYSTEM</para>
-            </listitem>
-          </varlistentry>
-        </variablelist>
         </section>
       </section>
       <section>
@@ -1419,7 +1395,7 @@
         <para>For full compatibility with other ONVIF services a device shall not generate URIs longer than 128 octets.</para>
         <para>A device that signals the RTSPStreaming capability shall support this command. On a request for transport protocol RtspOverHttp a device shall return a URI that uses the same port as the web service. This enables seamless NAT traversal.</para>
         <para>A device supporting MultiTrackStreaming shall support the retrieval of a multitrack RTSP session URI by passing a virtual profile token. </para>
-        <para>A device signaling support for SecureRTSPStreaming shall support streaming via SRTP. </para>
+        <para>A device signaling support for SecureRTSPStreaming shall support streaming via SRTP. A device shall only return a Uri for the RtspsUnicast or RtspsMulticast Protocol when a TLS server is configured and enabled on the device. If a secure Protocol is requested but no TLS server is configured, the device shall return a ter:TLSNotConfigured fault and shall not return a Uri.</para>
         <variablelist role="op">
           <varlistentry>
             <term>request</term>
@@ -1452,6 +1428,8 @@
               <para role="text">Virtual profile token corresponding source could not be spliced together.</para>
               <para role="param">env:Receiver - ter:Action - ter:IncompleteConfiguration</para>
               <para role="text">The specified media profile does not have the minimum amount of configurations to have streams. Please add at least one source configuration and one matching encoder configuration.</para>
+              <para role="param">env:Receiver - ter:Action - ter:TLSNotConfigured</para>
+              <para role="text">A secure transport protocol (RtspsUnicast or RtspsMulticast) was requested, but no TLS server is configured and enabled on the device.</para>
             </listitem>
           </varlistentry>
           <varlistentry>
@@ -2289,7 +2267,7 @@
             <para>Name [xs:string] – Name of the audio clip.</para>
           </listitem>
 		  <listitem>
-            <para>AudioOutputToken [tt:ReferenceToken] optional, unbounded – Optional token list of physical audio outputs. If no AudioOutputToken is provided, the device should play the audio clip through all physical audio outputs.</para>
+            <para>AudioOutputToken [tt:ReferenceToken] optional, unbounded – Optional token list of physical audio outputs. If no AudioOutputToken is provided, the device shall play the audio clip through all physical audio outputs.</para>
           </listitem>
           <listitem>
             <para>Type [xs:string] - Format of the audio clip. Supported audio Clip formats includes audio/vnd.wave;codec=1(WAV with LPCM), audio/vnd.wave;codec=7(WAV with G711-ulaw), audio/mpeg(MP3), audio/ogg;codecs=opus, audio/ogg;codecs=vorbis, audio/ogg;codecs=flac, audio/ogg;codecs=speex.</para>
@@ -2304,10 +2282,10 @@
             <para>AudioOutputLevel [xs:int] optional - Optional level to control the volume of the audio clip when it is played. The device should automatically adjust the output level for a particular audio output when the parameter is outside its range.</para>
           </listitem>
 		  <listitem>
-            <para>ScheduleToken [tt:ReferenceToken] optional - Optional schedule token associated with the audio clip configuration. The audio clip should be played when the configured schedule is triggered.</para>
+            <para>ScheduleToken [tt:ReferenceToken] optional - Optional schedule token associated with the audio clip configuration. The audio clip shall be played when the configured schedule is triggered.</para>
           </listitem>
         </itemizedlist>
-        <para>The device should accept an optional ScheduleToken from the client if it supports the ONVIF Schedule service specification.</para>
+        <para>The device shall accept an optional ScheduleToken from the client if it supports the ONVIF Schedule service specification.</para>
       </section>
       <section xml:id="section_wys_czg_ryc">
         <title>GetAudioClips</title>
@@ -2601,10 +2579,11 @@
       Optionally, the device can indicate its capability to receive SRTP packets—according to RFC 3711 and RFC 7714 in the GetServiceCapabilitiesResponse response and supported cryptographic algorithms are provided in the GetMulticastAudioDecoderConfigurationOptions response.
       </para>
       <para>
-      When SRTP is configured with a Pre-Shared Key (PSK), the device expects all incoming RTP packets to be encrypted. The required key and salt specifications are defined by the selected encryption algorithm, as described in RFC 3711 for AES-CM with HMAC-SHA1 and in RFC 7714 for AES-GCM modes. To support SRTP decryption, the RTP Roll-Over Counter (ROC) must be conveyed reliably. This is achieved using an RTP header extension formatted according to the one-byte header extension mechanism defined in RFC 8285. Because RTP header extensions are included in the SRTP authentication tag, this approach ensures integrity and guards against tampering. For detailed information on SRTP packet structure and the use of extension headers, refer to Chapter 8 of the Streaming Specification. The frequency of ROC transmission is determined by the streaming source, but it is recommended to include the ROC at least once every few seconds to maintain synchronization and enhance robustness.
+      When SRTP is configured with a Pre-Shared Key (PSK), the device expects all incoming RTP packets to be encrypted. The supported cryptographic algorithms, together with the key and salt requirements of each algorithm, are the ones enumerated in the tt:SrtpSecurityAlgorithms type and specified in the SRTP chapter of the ONVIF Streaming Specification. The NONE value of tt:SrtpSecurityAlgorithms does not apply to multicast audio decoding. To support SRTP decryption, the RTP Roll-Over Counter (ROC) shall be conveyed reliably. This is achieved using an RTP header extension formatted according to the one-byte header extension mechanism defined in RFC 8285. Because RTP header extensions are included in the SRTP authentication tag, this approach ensures integrity and guards against tampering. For detailed information on SRTP packet structure and the use of extension headers, refer to the MulticastAudioDecoder SRTP Packet Format chapter of the Streaming Specification. The frequency of ROC transmission is determined by the streaming source, but it is recommended to include the ROC at least once every few seconds to maintain synchronization and enhance robustness.
+      The SRTP algorithm requirements applicable to ONVIF shall also conform to the <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.onvif.org/specs/srv/security/ONVIF-Security-Baseline-Spec.pdf">Symmetric Encryption</link> requirements of the ONVIF Security Baseline Specification.
       </para>
      <para>
-    If the device supports multiple audio multicast configurations and receives audio streams on different multicast addresses, it may prioritize one configuration over another based on the configured Priority value and the associated audio output. If multiple configurations share the same priority level, the selection order among them is undefined. For details on the event related to the MulticastAudioDecoder, refer to section <xref linkend="_evtMAD" />.
+    If the device supports multiple audio multicast configurations and receives audio streams on different multicast addresses, it may prioritize one configuration over another based on the configured Priority value and the associated audio output. If multiple configurations share the same priority level, the selection order among them is undefined. If no audio output token is configured, the device shall use its default audio output token. For details on the event related to the MulticastAudioDecoder, refer to section <xref linkend="_evtMAD" />.
     </para>
       <section xml:id="section_get_multicast_audio_decoder_configurations">
         <title>GetMulticastAudioDecoderConfigurations</title>
@@ -2705,6 +2684,44 @@
         </variablelist>
       </section>
     </section>
+    <section>
+      <title>EQ Presets</title>
+      <para>A device shall support GetAudioOutputConfigurationOptions and SetEQPresetConfiguration when the EQPreset capability is set to true.</para>
+      <para>EQ presets are retrieved using GetAudioOutputConfigurationOptions. To retrieve the EQPresetList, a valid ConfigurationToken must be provided. If EQPreset is supported and isFrequencyDecibelEditable is signaled as true, the response shall include the FrequencyDecibelPair.</para>
+      <section xml:id="SetEQPresetConfiguration">
+        <title>SetEQPresetConfiguration</title>
+        <para>This command configures the Audio EQPreset. A device shall support this command when the EQPreset capability is set to true. Refer to the <emphasis role="bold">AudioOutputConfigurationOptions</emphasis> response, associated with the audio output, for the supported EQ presets and their configurable parameters.</para>
+        <para>When <emphasis role="bold">isFrequencyDecibelEditable</emphasis> is signaled as true, the device shall accept any decibel value provided as input, automatically adjust it within its operating range, and return the adjusted value in a subsequent get operation.</para>
+        <para>When a specific EQPreset is designated as the default, it will become active whenever the scheduler is inactive. Additionally, in the event of any conflicts within the scheduler, the default preset will remain active. Only one preset can be set as the default among the EQ presets linked to an audio output. If all presets have isDefault parameter set to false, the device may automatically select one preset as the default.</para>
+        <variablelist role="op">
+          <varlistentry>
+            <term>request</term>
+            <listitem>
+              <para role="param">Configuration  - [tt:EQPreset]</para>
+            </listitem>
+          </varlistentry>
+          <varlistentry>
+            <term>response</term>
+            <listitem>
+              <para role="text">This message is empty.</para>
+            </listitem>
+          </varlistentry>
+          <varlistentry>
+            <term>faults</term>
+            <listitem>
+              <para role="param">env:Sender - ter:InvalidArgVal - ter:NoConfig</para>
+              <para role="text">The requested configuration does not exist in the given context.</para>
+            </listitem>
+          </varlistentry>
+          <varlistentry>
+            <term>access class</term>
+            <listitem>
+              <para role="access">WRITE_SYSTEM</para>
+            </listitem>
+          </varlistentry>
+        </variablelist>
+      </section>
+    </section>
     <section xml:id="_Ref484170228">
       <title>GetServiceCapabilities</title>
       <para>The capabilities reflect optional functions and functionality of a service. The information is static and does not change during device operation. </para>
@@ -2783,6 +2800,10 @@
             applied by the device to a corresponding privacy mask for all other video source
             configuration associated with the same video source.</para>
           </listitem>
+        </varlistentry>
+        <varlistentry>
+          <term>EQPreset</term>
+          <listitem><para>Indicates if EQ presets are supported.</para></listitem>
         </varlistentry>
       </variablelist>
       <para>The following streaming capabilities are available:</para>
@@ -2983,7 +3004,7 @@ Topics: tns1:Monitoring/ActiveSessions/VideoEncoder
 	    <section>
         <title>Audio Clip State</title>
         <para>A device that supports AudioClipCapabilities in the GetServiceCapabilities response
-          should generate an audio clip start event when an audio clip starts playing on the device
+          shall generate an audio clip start event when an audio clip starts playing on the device
           and generate an audio clip stop event when the audio clip stops playing.Token and ClipName
           parameters can be empty if no audio clip has either started or stopped since the device
           was last booted.</para>
@@ -3098,11 +3119,11 @@ Topics: tns1:Monitoring/ActiveSessions/VideoEncoder
       </section>
  <section xml:id="_evtMAD">
   <title>MulticastAudioDecoder State</title>
-  <para>Whenever a multicast audio decoder starts or stops receiving an audio stream, the following event should be generated.</para>
+  <para>Whenever a multicast audio decoder starts or stops receiving an audio stream, the following event shall be generated.</para>
   <para>The <code>ConfigurationToken</code> refers to the multicast audio decoder configuration
           token. If none of the multicast audio decoder configurations are active at any point, the
-            <code>ConfigurationToken</code> field can be left empty, and the <code>Active</code>
-          field can be set to false.</para>
+            <code>ConfigurationToken</code> field may be left empty, and the <code>Active</code>
+          field shall be set to false.</para>
   <programlisting><![CDATA[
     Topic: tns1:Media/MulticastAudioDecoder/State
 

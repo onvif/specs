@@ -102,6 +102,11 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 						<xs:documentation>List of supported video and audio media types as defined by IANA. E.g. "video/H264 audio/opus".</xs:documentation>
 					</xs:annotation>
 				</xs:attribute>
+				<xs:attribute name="EQPreset" type="xs:boolean">
+					<xs:annotation>
+						<xs:documentation>Indicates if EQ presets are supported.</xs:documentation>
+					</xs:annotation>
+				</xs:attribute>
 				<xs:anyAttribute processContents="lax"/>
 			</xs:complexType>
 			<xs:element name="Capabilities" type="tr2:Capabilities2"/>
@@ -1467,7 +1472,7 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 					</xs:element>
 					<xs:element name="ScheduleToken" type="tt:ReferenceToken" minOccurs="0">
 					<xs:annotation>
-						<xs:documentation> Optional schedule token associated with the audio clip configuration. The audio clip should be played when the configured schedule is triggered.</xs:documentation>
+						<xs:documentation> Optional schedule token associated with the audio clip configuration. The audio clip shall be played when the configured schedule is triggered.</xs:documentation>
 					</xs:annotation>
 					</xs:element>					
 					<xs:any namespace="##any" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>   <!-- first ONVIF then Vendor -->
@@ -1924,10 +1929,10 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 	<wsdl:message name="SetAudioDecoderConfigurationResponse">
 		<wsdl:part name="parameters" element="tr2:SetAudioDecoderConfigurationResponse"/>
 	</wsdl:message>
-	<wsdl:message name="SetEQPresetRequest">
+	<wsdl:message name="SetEQPresetConfigurationRequest">
     	<wsdl:part name="parameters" element="tr2:SetEQPresetConfiguration"/>
     </wsdl:message>
-	<wsdl:message name="SetEQPresetResponse">
+	<wsdl:message name="SetEQPresetConfigurationResponse">
     	<wsdl:part name="parameters" element="tr2:SetEQPresetConfigurationResponse"/>
     </wsdl:message>
 	<!--===============================-->
@@ -2168,7 +2173,7 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 		<wsdl:operation name="CreateProfile">
 			<wsdl:documentation>This operation creates a new media profile. 
 				A created profile created via this method may be deleted via the DeleteProfile method.
-				Optionally Configurations can be assinged to the profile on creation. For details regarding profile assignement
+				Optionally Configurations can be assigned to the profile on creation. For details regarding profile assignment
 				check also the method AddConfiguration.
 			</wsdl:documentation>
 			<wsdl:input message="tr2:CreateProfileRequest"/>
@@ -2331,7 +2336,7 @@ support streaming video data of such a profile.<br/>
 			<wsdl:output message="tr2:GetMetadataConfigurationOptionsResponse"/>
 		</wsdl:operation>
 		<wsdl:operation name="GetAudioOutputConfigurationOptions">
-			<wsdl:documentation>This operation returns the available options (supported values and ranges for audio output configuration parameters) for configuring an audio output. To retrieve the EQPresetList, a valid ConfigurationToken must be provided. If EQPreset is supported and isFrequencyDecibelEditable is signaled as true, the response shall include the FrequencyDecibelPair.</wsdl:documentation>
+			<wsdl:documentation>This operation returns the available options (supported values and ranges for audio output configuration parameters) for configuring an audio output. A device shall support this command when the EQPreset capability is set to true. To retrieve the EQPresetList, a valid ConfigurationToken must be provided. If EQPreset is supported and isFrequencyDecibelEditable is signaled as true, the response shall include the FrequencyDecibelPair.</wsdl:documentation>
 			<wsdl:input message="tr2:GetAudioOutputConfigurationOptionsRequest"/>
 			<wsdl:output message="tr2:GetAudioOutputConfigurationOptionsResponse"/>
 		</wsdl:operation>
@@ -2341,10 +2346,10 @@ support streaming video data of such a profile.<br/>
 			<wsdl:input message="tr2:GetAudioDecoderConfigurationOptionsRequest"/>
 			<wsdl:output message="tr2:GetAudioDecoderConfigurationOptionsResponse"/>
 		</wsdl:operation>
-		<wsdl:operation name="SetEQPreset">
-			<wsdl:documentation>This command is to configure Audio EQPreset.</wsdl:documentation>
-    		<wsdl:input message="tr2:SetEQPresetRequest"/>
-    		<wsdl:output message="tr2:SetEQPresetResponse"/>
+		<wsdl:operation name="SetEQPresetConfiguration">
+			<wsdl:documentation>This command is to configure Audio EQPreset. A device shall support this command when the EQPreset capability is set to true.</wsdl:documentation>
+    		<wsdl:input message="tr2:SetEQPresetConfigurationRequest"/>
+    		<wsdl:output message="tr2:SetEQPresetConfigurationResponse"/>
 		</wsdl:operation>
 		<!--===============================-->
 		<wsdl:operation name="GetVideoEncoderInstances">
@@ -2368,6 +2373,7 @@ support streaming video data of such a profile.<br/>
 				 	<li>RtspOverHttp	Tunneling both the RTSP control channel and the RTP stream over HTTP or HTTPS.</li>
 				 </ul>
 				If a multicast stream is requested at least one of VideoEncoder2Configuration, AudioEncoder2Configuration and MetadataConfiguration shall have a valid multicast setting.<br/>
+				A device shall only return a Uri for the RtspsUnicast or RtspsMulticast Protocol when a TLS server is configured and enabled on the device. If a secure Protocol is requested but no TLS server is configured, the device shall return a ter:TLSNotConfigured fault and shall not return a Uri.<br/>
 				For full compatibility with other ONVIF services a device should not generate Uris longer than
 				128 octets.</wsdl:documentation>
 			<wsdl:input message="tr2:GetStreamUriRequest"/>
@@ -2512,7 +2518,7 @@ image will be updated automatically and independent from calls to GetSnapshotUri
 		</wsdl:operation>
         <!--==============TTS=================--> 
         <wsdl:operation name="AddTTSAudioClip">
-			<wsdl:documentation>This operation sends a text and its configuartion to device that supports TTS function, so that device could convert the text into an audio clip and play it according to audio clip Configuration and TTS Configuration.</wsdl:documentation>
+			<wsdl:documentation>This operation sends a text and its configuration to device that supports TTS function, so that device could convert the text into an audio clip and play it according to audio clip Configuration and TTS Configuration.</wsdl:documentation>
 			<wsdl:input message="tr2:AddTTSAudioClipRequest"/>
 			<wsdl:output message="tr2:AddTTSAudioClipResponse"/>
 		</wsdl:operation>
@@ -2758,8 +2764,8 @@ image will be updated automatically and independent from calls to GetSnapshotUri
 				<soap:body parts="parameters" use="literal"/>
 			</wsdl:output>
 		</wsdl:operation>
-		<wsdl:operation name="SetEQPreset">
-			<soap:operation soapAction="http://www.onvif.org/ver20/media/wsdl/SetEQPreset"/>
+		<wsdl:operation name="SetEQPresetConfiguration">
+			<soap:operation soapAction="http://www.onvif.org/ver20/media/wsdl/SetEQPresetConfiguration"/>
 			<wsdl:input>
 				<soap:body parts="parameters" use="literal"/>
 			</wsdl:input>

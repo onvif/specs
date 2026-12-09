@@ -244,10 +244,6 @@
     <para>&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink"
         xlink:href="http://www.onvif.org/specs/core/ONVIF-Core-Specification.pdf"
         >http://www.onvif.org/specs/stream/ONVIF-MediaSigning-Specification.pdf</link>&gt;</para>
-    <para>IETF RFC 2246 The TLS Protocol Version 1.0</para>
-    <para>&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink"
-        xlink:href="http://www.ietf.org/rfc/rfc2246.txt"
-      >http://www.ietf.org/rfc/rfc2246.txt</link>&gt;</para>
     <para>IETF RFC 2898 PKCS#5 Password-based Cryptography Specification v2.0</para>
     <para>&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink"
         xlink:href="http://www.ietf.org/rfc/rfc2898.txt"
@@ -272,10 +268,6 @@
     <para>&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink"
         xlink:href="http://www.ietf.org/rfc/rfc4055.txt"
       >http://www.ietf.org/rfc/rfc4055.txt</link>&gt;</para>
-    <para>IETF RFC 4346 The Transport Layer Security (TLS) Protocol Version 1.1</para>
-    <para>&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink"
-        xlink:href="http://www.ietf.org/rfc/rfc4346.txt"
-      >http://www.ietf.org/rfc/rfc4346.txt</link>&gt;</para>
     <para>IETF RFC 5208 Public-Key Cryptography Standards (PKCS) #8: Private-Key Information Syntax
       Specification v1.2</para>
     <para>&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink"
@@ -305,6 +297,10 @@
       >http://www.ietf.org/rfc/rfc6750.txt</link>&gt;</para>
     <para>RFC 7292 - PKCS #12: Personal Information Exchange Syntax v1.1</para>
     <para>&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://datatracker.ietf.org/doc/html/rfc7292"/>&gt;</para>
+    <para>IETF RFC 7515 JSON Web Signature (JWS)</para>
+    <para>&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink"
+        xlink:href="http://www.ietf.org/rfc/rfc7515.txt"
+      >http://www.ietf.org/rfc/rfc7515.txt</link>&gt;</para>
     <para>IETF RFC 7517 JSON Web Key (JWK)</para>
     <para>&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink"
         xlink:href="http://www.ietf.org/rfc/rfc7517.txt"
@@ -330,6 +326,10 @@
     <para>&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink"
         xlink:href="http://www.ietf.org/rfc/rfc8705.txt"
       >http://www.ietf.org/rfc/rfc8705.txt</link>&gt;</para>
+    <para>IETF RFC 9846 The Transport Layer Security (TLS) Protocol Version 1.3</para>
+    <para>&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink"
+        xlink:href="http://www.ietf.org/rfc/rfc9846.txt"
+        >http://www.ietf.org/rfc/rfc9846.txt</link>&gt;</para>
     <para>Unified Modeling Language (UML) </para>
     <para>&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink"
         xlink:href="http://www.omg.org/spec/UML">http://www.omg.org/spec/UML</link>&gt;</para>
@@ -2028,10 +2028,9 @@
             <para>This operation generates a DER-encoded PKCS#10 v1.7 certification request
               (sometimes also called certificate signing request or CSR) as specified in RFC 2986
               for a public key on the device. </para>
-            <para>The key pair that contains the public key for which a certification request shall
-              be produced is specified by its key ID. If no key is stored under the requested KeyID
-              or the key specified by the requested KeyID is not an asymmetric key pair, an invalid
-              key ID fault shall be produced and no CSR shall be generated.</para>
+            <para>If no key is stored under the requested KeyID or the key specified by the
+              requested KeyID is not an asymmetric key pair, an invalid key ID fault shall be
+              produced and no CSR shall be generated.</para>
             <para>The subject parameter describes the entity that the public key belongs to.
               Additional attributes can be included in the attribute parameter.</para>
             <para>Distinguished name attribute values shall be supplied either in UTF-8 or in
@@ -2269,21 +2268,17 @@
               keystore by setting the PrivateKeyRequired argument in the upload request to
                 <emphasis>true</emphasis>.</para>
             <para>The uploaded certificate has to be linked to a key pair in the keystore.</para>
-            <para>If no private key is required for the public key in the certificate and a key pair
-              exists in the keystore with a public key equal to the public key in the certificate,
-              the uploaded certificate is linked to the key pair identified by the supplied key ID
-              by adding a reference from the certificate to the key pair.</para>
+            <para>If a key pair exists in the keystore with a public key equal to the public key in
+              the certificate, the uploaded certificate is linked to the key pair identified by the
+              supplied key ID by adding a reference from the certificate to the key pair.</para>
             <para>If no private key is required for the public key in the certificate and no key
               pair exists with the public key equal to the public key in the certificate, a new key
               pair with status <emphasis>ok </emphasis>is created with the public key from the
               certificate, and this key pair is linked to the uploaded certificate by adding a
               reference from the certificate to the key pair.</para>
-            <para>If a private key is required for the public key in the certificate, and a key pair
-              exists in the keystore with a private key that matches the public key in the
-              certificate, the uploaded certificate is linked to this key pair by adding a reference
-              from the certificate to the key pair. If a private key is required for the public key
-              and no such keypair exists in the keystore, then a NoMatchingPrivateKey fault shall be
-              produced and the certificate shall not be stored in the keystore.</para>
+            <para>If a private key is required for the public key and no such keypair exists in the
+              keystore, then a NoMatchingPrivateKey fault shall be produced and the certificate
+              shall not be stored in the keystore.</para>
             <para>The device shall assign the supplied Alias to the uploaded certificate.</para>
             <para>If a new key pair is generated, the device shall assign the supplied KeyAlias to
               it. Otherwise, the device shall ignore an eventually supplied KeyAlias.</para>
@@ -3279,8 +3274,7 @@
             <title>SetCertPathValidationPolicy</title>
             <para>This operation allows modifying a certification path validation policy in the
               keystore on the device. A device shall support this method if support for SetCertPath
-              is signaled via its capabilities. A device signaling support via the SetCertPathPolicy
-              shall support this command.</para>
+              is signaled via its capabilities.</para>
             <variablelist role="op">
               <varlistentry>
                 <term>request</term>
@@ -3373,8 +3367,7 @@
       <title>TLS Server</title>
       <section>
         <title>Elements of the TLS Server</title>
-        <para>The TLS server security feature implements a TLS server as specified in RFC 2246 and
-          subsequent specifications.</para>
+        <para>The TLS server security feature implements a TLS server as per negotiated TLS version.</para>
         <para>This specification defines how to manage the associations between certification paths
           and the TLS server. All other TLS server configuration actions are outside the scope of
           this specification. In particular, enabling and disabling the TLS server on the device
@@ -3383,10 +3376,10 @@
       </section>
       <section>
         <title>Authorization of TLS authenticated connections</title>
-        <para>If TLS client authentication is enabled, connections shall be authenticated as
-          specified in RFC 2246, and the device shall first of all validate the client TLS
-          certificate. In case of invalid certificate the TLS connection shall be terminated and the
-          device shall ignore any other credentials received on HTTP or WS layer.</para>
+        <para>If TLS client authentication is enabled, connections shall be authenticated using 
+          TLS client certificate authentication mechanism as per negotiated version in the TLS handshake. 
+          The device shall first of all validate the client TLS certificate, and in case of invalid certificate 
+          the TLS connection shall be terminated and the device shall ignore any other credentials received on HTTP or WS layer.</para>
         <para>Once a service request is authenticated on the TLS layer, the device shall decide
           based on its access policy whether the requestor is authorized to receive the service. In
           order to authorize the requestor, additional information for the device is
@@ -3417,7 +3410,8 @@
           <para>This operation assigns a key pair and certificate along with a certification path
             (certificate chain) to the TLS server on the device. The TLS server shall use this
             information for key exchange during the TLS handshake, particularly for constructing
-            server certificate messages as specified in RFC 4346, RFC 2246.</para>
+            server certificate messages as per negotiated verion in the TLS handshake.</para>
+          <para>The certification path assigned to the TLS server shall also be used for RTSPS when RTSPS is supported. No separate certificate provisioning operation is defined for RTSPS.</para>
           <para>Certification paths are identified by their certification path IDs in the keystore.
             The first certificate in the certification path shall be the TLS server
             certificate.</para>
@@ -3427,9 +3421,7 @@
             internal interaction with the keystore.</para>
           <para>If a device chooses to perform a TLS key exchange based on the supplied
             certification path, it shall use the key pair that is associated with the server
-            certificate for key exchange and transmit the certification path to TLS clients as-is,
-            i.e., the device shall not check conformance of the certification path to RFC 4346, RFC
-            2246.</para>
+            certificate for key exchange and transmit the certification path to TLS clients as-is.</para>
           <para>In order to use the server certificate during the TLS handshake, the corresponding
             private key is required. Therefore, if the key pair that is associated with the server
             certificate, i.e., the first certificate in the certification path, does not have an
@@ -3444,6 +3436,8 @@
             shall not be assigned to the TLS server.</para>
           <para>If the certification path identified by the supplied certification path ID is
             already assigned to the TLS server, this command shall have no effect.</para>
+          <para>Note that the configuration may not be immediately active (see capability
+            SetupDuration).</para>
           <variablelist role="op">
             <varlistentry>
               <term>request</term>
@@ -3548,8 +3542,7 @@
             suitable internal interaction with the keystore.</para>
           <para>If a device chooses to perform a TLS key exchange based on the new certification
             path, it shall use the key pair that is associated with the server certificate for key
-            exchange and transmit the certification path to TLS clients as-is, i.e., the device
-            shall not check conformance of the certification path to RFC 4346, RFC 2246.</para>
+            exchange and transmit the certification path to TLS clients as-is.</para>
           <para>In order to use the server certificate during the TLS handshake, the corresponding
             private key is required. Therefore, if the key pair that is associated with the server
             certificate, i.e., the first certificate in the certification path, does not have an
@@ -3594,6 +3587,7 @@
               </listitem>
             </varlistentry>
           </variablelist>
+          <para>Note that the configuration change may not be immediately active (see capability SetupDuration).</para>
         </section>
         <section>
           <title>GetAssignedServerCertificates</title>
@@ -4414,10 +4408,8 @@
           certificate in the chain and its associated private key shall be used for signing media as
           described in the [Media Signing Specification]. This key and certificate are referred to
           as user provisioned key and certificate in that specification.</para>
-        <para>If a user-provisioned certification path is configured, it shall be replaced by the
-          new certification path only if it is not in use by an ongoing media streaming session;
-          otherwise, the device shall return a ReferenceExists fault and shall not replace the
-          certification path.</para>
+        <para>If a user-provisioned certification path is configured, ongoing streams shall be
+          stopped by the device.</para>
         <para>A device shall support this command if the UserMediaSigningKeySupported capability is
           true.</para>
         <variablelist role="op">
@@ -4459,9 +4451,8 @@
         <para>This operation removes a certificate assignment (including certification path) on the
           device that has been added by AddMediaSigningCertificateAssignment. The factory
           provisioned certification path cannot be removed.</para>
-        <para>If the assigned certification path is in use for an ongoing media streaming session,
-          the device shall produce a ReferenceExists fault and shall not remove the certificate
-          assignment.</para>
+        <para>If a user-provisioned certification path is removed, ongoing streams shall be stopped
+          by the device.</para>
         <para>A device shall support this command if the UserMediaSigningKeySupported capability is
           true.</para>
         <variablelist role="op">
@@ -4539,6 +4530,7 @@
           assigned media signing certificates by invoking GetCertificationPath with the
           CertificationPathID, followed by GetCertificates.</para>
       </section>
+    </section>
     <section xml:id="section_hd2_5r4_rwb">
       <title>Authorization Server Configuration</title>
       <para>This chapter describes configuration of external authorization servers. For an overview
@@ -4624,6 +4616,9 @@
         <title>SetAuthorizationServerConfiguration</title>
         <para>This operation modifies an existing authorization server configuration. The device
           shall support this command if MaxConfigurations capability is greater than zero.</para>
+        <para>When the <literal>KeyID</literal> value of the configuration is set, the device shall
+          include that value in the <literal>kid</literal> header field of the client assertion defined
+          in RFC 7515 Section 4.1.4.</para>
         <variablelist role="op">
           <varlistentry>
             <term>request</term>
@@ -4853,8 +4848,7 @@
                   <para>MaximumNumberOfKeys</para>
                 </entry>
                 <entry>
-                  <para>Indicates the maximum number of private keys that the device is able to store
-                    simultaneously.</para>
+                  <para>Indicates the guaranteed number of private keys the device supports storing simultaneously.</para>
                 </entry>
               </row>
               <row>
@@ -4876,9 +4870,9 @@
                 </entry>
               </row>
               <row>
-                <entry>SetCertPath</entry>
-                <entry>Indicates support for modifying an existing certification path or
-                  certification path validation policy.</entry>
+                <entry><para>SetCertPath</para></entry>
+                <entry><para>Indicates support for modifying an existing certification path and
+                  certification path validation policy.</para></entry>
               </row>
               <row>
                 <entry>
@@ -5011,18 +5005,14 @@
                 <entry><para>DeleteCertificate automatically deletes the referenced key when there are no
                   more references.</para></entry>
               </row>
-              <row>
-                <entry>
-                  <para>SetCertPath</para>
-                </entry>
-                <entry>
-                  <para>The device supports modification of certificate path and certificate
-                    validation path.</para>
-                </entry>
-              </row>
             </tbody>
           </tgroup>
         </table>
+        <para>Note that the signature alogrithm OID for RSA using RSASSA-PSS according to RFC 4055
+          have additional parameters. For the sake of simplicity the signature capability for
+          RSASSA-PSS OID without additional parameters shall signal support for
+          rSASSA-PSS-SHA256-Identifier, rSASSA-PSS-SHA384-Identifier and
+          rSASSA-PSS-SHA512-Identifier as defined in section 6 of RFC 4055.</para>
       </section>
       <section>
         <title>TLS Server Capabilities</title>
@@ -5088,6 +5078,10 @@
                   <para>Indicates whether the device supports enabling and disabling specific TLS
                     versions.</para>
                 </entry>
+              </row>
+              <row>
+                <entry>SetupDuration</entry>
+                <entry><para>Indicates the maximum time taken for updated TLS server settings to take effect.</para></entry>
               </row>
             </tbody>
           </tgroup>
@@ -5601,7 +5595,6 @@
       <title>Service specific data types</title>
       <para>The service specific data types are defined in security.wsdl.</para>
     </section>
-   </section>
   </chapter>
   <chapter>
     <title>Security Considerations</title>

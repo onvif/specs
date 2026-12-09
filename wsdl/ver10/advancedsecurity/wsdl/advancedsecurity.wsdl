@@ -529,6 +529,21 @@
 			</xs:complexType>
 			<!--===============================-->
 			<xs:complexType name="Dot1XStage">
+				<xs:complexContent>
+					<xs:extension base="tas:Dot1XStageEntry">
+						<xs:sequence>
+							<xs:element name="Inner" type="tas:Dot1XStageEntry" minOccurs="0">
+								<xs:annotation>
+									<xs:documentation>The configuration of the next stage of authentication, if required.</xs:documentation>
+								</xs:annotation>
+							</xs:element>
+							<xs:element name="Extension" type="tas:Dot1XStageExtension" minOccurs="0"/>
+						</xs:sequence>
+					</xs:extension>
+				</xs:complexContent>
+			</xs:complexType>
+				<!--===============================-->
+			<xs:complexType name="Dot1XStageEntry">
 				<xs:annotation>
 					<xs:documentation>The configuration parameters required for a particular authentication method.</xs:documentation>
 				</xs:annotation>
@@ -548,12 +563,6 @@
 							<xs:documentation>The identifier for the password used in this authentication method, if required.  If Identity is used as an anonymous identity for this authentication method, PassphraseID is ignored.</xs:documentation>
 						</xs:annotation>
 					</xs:element>
-					<xs:element name="Inner" type="tas:Dot1XStage" minOccurs="0">
-						<xs:annotation>
-							<xs:documentation>The configuration of the next stage of authentication, if required.</xs:documentation>
-						</xs:annotation>
-					</xs:element>
-					<xs:element name="Extension" type="tas:Dot1XStageExtension" minOccurs="0"/>
 				</xs:sequence>
 				<xs:attribute name="Method" type="xs:string" use="required">
 					<xs:annotation>
@@ -854,6 +863,11 @@
 						<xs:documentation>Indicates the device requires that each certificate with private key has its own unique key.</xs:documentation>
 					</xs:annotation>
 				</xs:attribute>
+				<xs:attribute name="AutoDeleteKey" type="xs:boolean">
+					<xs:annotation>
+						<xs:documentation>Indicates whether the device automatically deletes the associated key during DeleteCertificate operation when the key is no longer referenced.</xs:documentation>
+					</xs:annotation>
+				</xs:attribute>
 				<xs:anyAttribute processContents="lax"/>
 			</xs:complexType>
 			<!--===============================-->
@@ -877,6 +891,11 @@
 				<xs:attribute name="MaximumNumberOfTLSCertificationPaths" type="xs:positiveInteger">
 					<xs:annotation>
 						<xs:documentation>Indicates the maximum number of certification paths that may be assigned to the TLS server simultaneously.</xs:documentation>
+					</xs:annotation>
+				</xs:attribute>
+				<xs:attribute name="SetupDuration" type="xs:duration">
+					<xs:annotation>
+						<xs:documentation>Indicates the maximum time taken for updated TLS server settings to take effect.</xs:documentation>
 					</xs:annotation>
 				</xs:attribute>
 				<!-- ========================================= -->
@@ -2913,9 +2932,9 @@
 		<wsdl:part name="parameters" element="tas:DeleteAuthorizationServerConfigurationResponse"/>
 	</wsdl:message>
 	<wsdl:portType name="AdvancedSecurityService">
-		<wsdl:documentation>Common functionality for all security configuraiton service parts.</wsdl:documentation>
+		<wsdl:documentation>Common functionality for all security configuration service parts.</wsdl:documentation>
 		<wsdl:operation name="GetServiceCapabilities">
-			<wsdl:documentation>Returns the capabilities of the security configuraiton service. The result is returned in a typed answer.</wsdl:documentation>
+			<wsdl:documentation>Returns the capabilities of the security configuration service. The result is returned in a typed answer.</wsdl:documentation>
 			<wsdl:input message="tas:GetServiceCapabilitiesRequest"/>
 			<wsdl:output message="tas:GetServiceCapabilitiesResponse"/>
 		</wsdl:operation>
@@ -3316,13 +3335,14 @@
 		<wsdl:operation name="AddServerCertificateAssignment">
 			<wsdl:documentation>
 				This operation assigns a key pair and certificate along with a certification path (certificate chain) to the TLS server on the device.
-				The TLS server shall use this information for key exchange during the TLS handshake, particularly for constructing server certificate messages as specified in RFC 4346 and RFC 2246.<br/>
+				The TLS server shall use this information for key exchange during the TLS handshake, particularly for constructing server certificate messages.<br/>
+				The certification path assigned to the TLS server shall also be used for RTSPS when RTSPS is supported. No separate certificate provisioning operation is defined for RTSPS.<br/>
 				
 				Certification paths are identified by their certification path IDs in the keystore. The first certificate in the certification path must be the TLS server certificate.
 				Since each certificate has exactly one associated key pair, a reference to the key pair that is associated with the server certificate is not supplied explicitly.
 				Devices shall obtain the private key or results of operations under the private key by suitable internal interaction with the keystore.<br/>
 				If a device chooses to perform a TLS key exchange based on the supplied certification path,  it shall use the key pair that is associated with the server certificate for 
-				key exchange and transmit the certification path to TLS clients as-is, i.e., the device shall not check conformance of the certification path to RFC 4346 norRFC 2246.
+				key exchange and transmit the certification path to TLS clients as-is.
 				In order to use the server certificate during the TLS handshake, the corresponding private key is required.
 				Therefore, if the key pair that is associated with the server certificate, i.e., the first certificate in the certification path, does not have an associated private key, 
 				the NoPrivateKey fault is produced and the certification path is not associated to the TLS server.<br/>
@@ -3356,7 +3376,7 @@
 				Since each certificate has exactly one associated key pair, a reference to the key pair that is associated with the new server certificate is not supplied explicitly.
 				Devices shall obtain the private key or results of operations under the private key by suitable internal interaction with the keystore.<br/>
 				If a device chooses to perform a TLS key exchange based on the new certification path,  it shall use the key pair that is associated with the server certificate
-				for key exchange and transmit the certification path to TLS clients as-is, i.e., the device shall not check conformance of the certification path to RFC 4346 norRFC 2246.
+				for key exchange and transmit the certification path to TLS clients as-is.
 				In order to use the server certificate during the TLS handshake, the corresponding private key is required.
 				Therefore, if the key pair that is associated with the server certificate, i.e., the first certificate in the certification path, does not have an associated private key,
 				the NoPrivateKey fault is produced and the certification path is not associated to the TLS server.
@@ -3367,7 +3387,7 @@
 		<wsdl:operation name="SetEnabledTLSVersions">
 			<wsdl:documentation>
 				This operation sets the version(s) of TLS which the device shall use.  Valid values are taken from the TLSServerSupported capability.<br/>
-				A client initiates a TLS session by sending a ClientHello with the hightest TLS version it supports.  This suggests to the server that the client can accept any TLS version up to and including that version.<br/>
+				A client initiates a TLS session by sending a ClientHello with the highest TLS version it supports.  This suggests to the server that the client can accept any TLS version up to and including that version.<br/>
 				The server then chooses the TLS version to use.  This is generally the highest TLS version the server supports that is within the range of the client.  For example, if a ClientHello indicates TLS version 1.1, the server can proceed with TLS 1.0 or TLS 1.1.<br/>
 				In the event that an ONVIF installation wishes to disable certain version(s) of TLS, it may do so with this operation.  For example, to disable TLS 1.0 on a device signaling support for TLS versions 1.0, 1.1, and 1.2, the enabled version list may be set to "1.1 1.2", omitting 1.0.  If a client then attempts to connect with a ClientHello containing TLS 1.0, the server shall send a "protocol_version" alert message and close the connection.  This handshake indicates to the client that TLS 1.0 is not supported by the server.  The client must try again with a higher TLS version suggestion.<br/>
 				An empty list is not permitted.  Disabling all versions of TLS is not the intent of this operation.  See AddServerCertificateAssignment and RemoveServerCertificateAssignment.

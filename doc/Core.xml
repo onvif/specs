@@ -569,10 +569,14 @@
     <para role="reference">&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.ietf.org/rfc/rfc4861.txt"></link>&gt;</para>
     <para>RFC 4862, IPv6 Stateless Address Auto configuration</para>
     <para role="reference">&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.ietf.org/rfc/rfc4862.txt"></link>&gt;</para>
+    <para>IETF RFC 5246 The Transport Layer Security (TLS) Protocol Version 1.2</para>
+    <para role="reference">&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.ietf.org/rfc/rfc5246.txt"/>&gt;</para>
     <para>RFC 6750,  The OAuth 2.0 Authorization Framework: Bearer Token Usage</para>
     <para role="reference">&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.ietf.org/rfc/rfc6750.txt"/>&gt;</para>
     <para>RFC 7519, JSON Web Token (JWT)</para>
     <para role="reference">&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.ietf.org/rfc/rfc7519.txt"/>&gt;</para>
+    <para>IETF RFC 9846 The Transport Layer Security (TLS) Protocol Version 1.3</para>
+    <para role="reference"><link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.ietf.org/rfc/rfc9846.txt"/>&gt;</para>
     <para>W3C SOAP Message Transmission Optimization Mechanism,</para>
     <para role="reference">&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.w3.org/TR/soap12-mtom/"></link>&gt;</para>
     <para>W3C SOAP 1.2, Part 1, <emphasis>Messaging Framework</emphasis></para>
@@ -1320,10 +1324,11 @@
           stage process; first the client sends the StartFirmwareUpgrade command to instruct the
           device to prepare for upgrade, then it sends the firmware image using HTTP POST.</para>
         <para>The HTTP method is designed for resource-limited devices that may not be capable of receiving a new firmware image in its normal operating state.</para>
-        <para>The second method applies to cloud connected devices and involves an interaction
-          between the Operational Cloud Service (OCS), the Manufacturer Cloud Service (MCS) and the
-          device, in order to trigger the firmware upgrade. For the complete description of the
-          roles of the cloud clients, please refer to the Cloud Integration Specification.</para>
+        <para>The second method applies to cloud connected devices. A simple interface allows
+          upgrading firmware by providing a requested version. The device interacts via propriatary
+          means with its manufacturer cloud to perform the requested update. Available options can
+          be retrieved via the method GetAvailableFirmwares or the Manufacturer Cloud Service
+          (MCS).</para>
       </section>
       <section>
         <title>System Restore</title>
@@ -3173,6 +3178,14 @@ onvif://www.onvif.org/name/ARV-453
                 </row>
                 <row>
                   <entry>
+                    <para>AvailableFirmwareListing</para>
+                  </entry>
+                  <entry>
+                    <para>Indication if the device supports firmware listing as specified in Section <xref linkend="_Ref276040130" />.</para>
+                  </entry>
+                </row>
+                <row>
+                  <entry>
                     <para>SystemLogging</para>
                   </entry>
                   <entry>
@@ -4949,7 +4962,8 @@ onvif://www.onvif.org/name/ARV-453
         <para>Cloud firmware upgrade  may be achieved using the following steps:</para>
         <orderedlist>
           <listitem>
-            <para>Client retrieves the list of available firmware versions from the MCS.</para>
+            <para>Client retrieves the list of available firmware versions via GetAvailableFirmwares
+              or from the MCS.</para>
           </listitem>
           <listitem>
             <para>Client calls StartCloudFirmwareUpgrade, selecting the desired FW version.</para>
@@ -4981,7 +4995,7 @@ onvif://www.onvif.org/name/ARV-453
             <term>response</term>
             <listitem>
               <para role="param">ExpectedDownTime [xs:duration]</para>
-              <para role="text">A duration that indicates how long the device expects to be unavailable after the firmware upload is complete.</para>
+              <para role="text">An indication of how long the device expects to be unavailable.</para>
             </listitem>
           </varlistentry>
           <varlistentry>
@@ -4998,8 +5012,50 @@ onvif://www.onvif.org/name/ARV-453
             </listitem>
           </varlistentry>
         </variablelist>
-        <para xml:id="_Ref276040030">In case it is not possible to provide exact figures for
-          ExpectedDownTime, the device shall provide best-effort estimates.</para>
+        <para>The time needed for upgrading depends on the available network bandwidth for
+          downloading required assets. To improve client side monitoring a device should regularly
+          share the update progress by sending UpdateStatus monitoring events as defined in <xref
+            linkend="Ref_MonitoringEvents"/>.</para>
+      </section>
+      <section xml:id="_Ref276040130">
+        <title>GetAvailableFirmwares</title>
+        <para>This operation retrieves a list of available firmware versions for the device.</para>
+          <para>The returned list contains firmware information including the firmware version string, description, and optional information about the release date, release information URI, and whether it is a beta version. The firmware version strings returned shall be valid values for the Version parameter of the <emphasis role="bold">UpgradeFirmware</emphasis> operation.</para>
+          <para>The device shall list only firmware versions that are valid upgrade or downgrade targets from the current firmware version. If no such firmware version exists, the response shall contain an empty list. If none of the returned firmware versions have the IsLatest flag set, the client may call this operation again after completing a firmware upgrade to obtain an updated list of available versions.</para>
+        <para>When requesting for old firmware using IncludePreviousVersions, listing old firmware versions is up to the device implementation; not all devices may support this.</para>
+        <variablelist role="op">
+          <varlistentry>
+            <term>request</term>
+            <listitem>
+              <para role="param">IncludeBeta - optional [xs:boolean]</para>
+              <para role="text">Optional flag to include beta firmware versions in the response. If not specified or set to false, only stable firmware versions are returned. Note that beta versions may not be available for devices via this channel.</para>
+            </listitem>
+            <listitem>
+              <para role="param">IncludePreviousVersions - optional [xs:boolean]</para>
+              <para role="text">Optional flag to include previous firmware versions in the response. If not specified or set to false, only newer firmware versions are returned.</para>
+            </listitem>
+          </varlistentry>
+          <varlistentry>
+            <term>response</term>
+            <listitem>
+              <para role="param">FirmwareInfo [tds:FirmwareInfo] optional unbounded</para>
+              <para role="text">List of available firmware versions.</para>
+            </listitem>
+          </varlistentry>
+          <varlistentry>
+            <term>faults</term>
+            <listitem>
+              <para role="param" />
+              <para role="text">No command-specific faults.</para>
+            </listitem>
+          </varlistentry>
+          <varlistentry>
+            <term>access class</term>
+            <listitem>
+              <para role="access">READ_SYSTEM</para>
+            </listitem>
+          </varlistentry>
+        </variablelist>
       </section>
       <section xml:id="_Ref482093370">
         <title>GetSystemLog</title>
@@ -6682,6 +6738,8 @@ onvif://www.onvif.org/name/ARV-453
             <listitem>
               <para role="param">env:Sender - ter:InvalidArgVal - ter:NoConfig</para>
               <para role="text">The requested storage configuration does not exist.</para>
+              <para role="param">env:Receiver - ter:Action - ter:ConfigurationConflict</para>
+              <para role="text">The device cannot delete the configuration because it is in use.</para>
             </listitem>
           </varlistentry>
           <varlistentry>
@@ -6693,7 +6751,7 @@ onvif://www.onvif.org/name/ARV-453
         </variablelist>
       </section>
     </section>
-    <section>
+    <section xml:id="Ref_MonitoringEvents">
       <title>MonitoringEvents</title>
       <section>
         <title>Processor Usage</title>
@@ -7160,7 +7218,7 @@ Event description:
               <para role="param">SubscriptionReference [wsa:EndpointReferenceType]</para>
               <para role="text">Endpoint reference of the subscription to be used for pulling the messages.</para>
               <para role="param">CurrentTime [xs:dateTime]</para>
-              <para role="text">Current time of the server for synchronization purposes.</para>
+              <para role="text">Current time of the device for synchronization purposes.</para>
               <para role="param">TerminationTime [xs:dateTime]</para>
               <para role="text">Date time when the PullPoint will be shut down without further pull requests.</para>
             </listitem>
@@ -7213,7 +7271,7 @@ Event description:
             <term>response</term>
             <listitem>
               <para role="param">CurrentTime [xs:dateTime]</para>
-              <para role="text">The date and time when the messages have been delivered by the web server to the client.</para>
+              <para role="text">Current time of the device for synchronization purposes.</para>
               <para role="param">TerminationTime [xs:dateTime]</para>
               <para role="text">Date time when the PullPoint will be shut down without further pull requests.</para>
               <para role="param">NotificationMessage - optional, unbounded [wsnt:NotificationMessageHolderType]</para>
@@ -7259,7 +7317,7 @@ Event description:
             <term>response</term>
             <listitem>
               <para role="param">CurrentTime [xs:dateTime]</para>
-              <para role="text">The current server time.</para>
+              <para role="text">Current time of the device for synchronization purposes.</para>
               <para role="param">TerminationTime [xs:dateTime]</para>
               <para role="text">The updated TerminationTime for the SubscriptionManager.</para>
             </listitem>
