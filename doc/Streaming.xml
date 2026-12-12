@@ -225,6 +225,14 @@
         </author>
         <revremark>Add support for SRTP.</revremark>
       </revision>
+      <revision>
+        <revnumber>26.12</revnumber>
+        <date>Dec-2026</date>
+        <author>
+          <personname>Venki Aravapalli</personname>
+        </author>
+        <revremark>Add support for SRTP Audio Back Channel.</revremark>
+      </revision>
     </revhistory>
   </info>
   <chapter>
@@ -249,7 +257,7 @@
     <para>IETF RFC 2435, RFC2435 - RTP Payload Format for JPEG-compressed Video</para>
     <para role="reference">&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.ietf.org/rfc/rfc2435.txt"/>&gt;</para>
     <para>IETF RFC 3016, RTP Payload Format for MPEG-4 Audio/Visual Streams</para>
-    <para role="reference">&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.ietf.org/rfc/rfc3016"/>&gt;</para>
+    <para role="reference">&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.ietf.org/rfc/rfc3016.txt"></link>&gt;</para>
     <para>IETF RFC 3550, RTP: A Transport Protocol for Real-Time Applications</para>
     <para role="reference">&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.ietf.org/rfc/rfc3550.txt"/>&gt;</para>
     <para>IETF RFC 3551, RTP Profile for Audio and Video Conferences  with Minimal Control</para>
@@ -281,7 +289,11 @@
     <para>IETF RFC 7826, Real-Time Streaming Protocol Version 2.0</para>
     <para role="reference">&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.ietf.org/rfc/rfc7826.txt"/>&gt;</para>
     <para>IETF RFC 8285, A General Mechanism for RTP Header Extensions</para>
-    <para role="reference">&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://www.ietf.org/rfc/rfc8285.txt"/>&gt;</para>
+    <para role="reference">&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://www.ietf.org/rfc/rfc8285.txt"></link>&gt;</para>
+    <para>AV1 Bitstream and Decoding Process Specification</para>
+    <para role="reference">&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://aomediacodec.github.io/av1-spec/"></link>&gt;</para>
+    <para>RTP Payload Format For AV1</para>
+    <para role="reference">&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://aomediacodec.github.io/av1-rtp-spec"></link>&gt;</para>    
     <para>GZIP file format specification version 4.3</para>
     <para role="reference">&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://tools.ietf.org/html/rfc1952"/>&gt;</para>
     <para>Apple Computer Inc. RTSP over HTTP, Tunneling QuickTime RTSP and RTP over HTTP</para>
@@ -555,6 +567,18 @@
                 <para>Efficient XML Interchange Format</para>
               </entry>
             </row>
+            <row>
+              <entry valign="middle">SPS</entry>
+              <entry valign="middle">Sequence Parameter Set</entry>
+            </row>
+            <row>
+              <entry valign="middle">PPS</entry>
+              <entry valign="middle">Picture Parameter Set</entry>
+            </row>
+            <row>
+              <entry valign="middle">VPS</entry>
+              <entry valign="middle">Video Parameter Set</entry>
+            </row>
           </tbody>
         </tgroup>
       </informaltable>
@@ -600,6 +624,11 @@
       </listitem>
       <listitem>
         <para>HEVC [ISO23008-2]</para>
+      </listitem>
+    </itemizedlist>
+    <itemizedlist>
+      <listitem>
+        <para>AV1 [AOM AV1 Bitstream &amp; Decoding Process Specification]</para>
       </listitem>
     </itemizedlist>
     <para>and for the following audio codecs:</para>
@@ -661,7 +690,9 @@
         <section>
           <title>RTP</title>
           <para>The Real-time Transport Protocol provides real-time transfer for media streams between two end points. The RTP protocol provides support for re-ordering, de-jittering and media synchronization.</para>
-          <para>All media streams transferred by the RTP protocol shall conform to [RFC 3550], [RFC 3551], [RFC 3984], [RFC 7798], [RFC 3016] or [RFC 3640], and JPEG over RTP (see Section <xref linkend="_Toc214944378"/>).</para>
+          <para>All media streams transferred by the RTP protocol shall conform to [RFC 3550], [RFC 3551], [RFC 3984], [RFC 7798], [RFC 3016] or [RFC 3640], and JPEG over RTP (see Section <xref linkend="_Toc214944378" />).</para>
+          <para>For AV1 video transported over RTP, the RTP payload format defined in [RTP Payload
+            Format for AV1] shall be used.</para>
           <figure>
             <title>RTP header</title>
             <mediaobject>
@@ -745,7 +776,10 @@
                     <para>0/1</para>
                   </entry>
                   <entry>
-                    <para>The usage shall conform to related RFCs (e.g. [RFC 3984] for H.264 Video) or to this standard e.g "JPEG over RTP" (see Section <xref linkend="_Toc214944378"/>) or RTP streaming of metadata (see Section <xref linkend="_Ref213223702"/>).</para>
+                    <para>The usage shall be conform to related RFCs (e.g. [RFC 3984] for H.264
+                      Video) or to this standard e.g “JPEG over RTP” (see Section <xref
+                        linkend="_Toc214944378"/>) or RTP Payload Format For AV1 or RTP streaming of
+                      metadata (see Section <xref linkend="_Ref213223702"/>).</para>
                   </entry>
                 </row>
                 <row>
@@ -927,7 +961,11 @@
         <para>Synchronization points allow clients to decode and correctly use data after the synchronization point. A synchronization point MAY be requested by a client in case of decoder error (e.g. in consequence of packet loss) to enforce the device to add an I-Frame as soon as possible or to request the current ptz or event status.</para>
         <para>The WebService based methods are required to support the Synchronization Point request as defined in the section "Synchronization Point" of the ONVIF Media Service Specification. </para>
         <para>In addition it is recommended to support the PLI messages as described in [RFC 4585] in order to allow receivers as defined in the ONVIF Receiver Service Specification to request a Synchronization Point. </para>
-        <para>For H.264 and H.265 Video the SPS/PPS header shall be sent in-band if these have been changed during the transmission.</para>
+        <para>For H.264 and H.265 Video the SPS/PPS/VPS header shall be sent in-band if these have
+          been changed during the transmission.</para>
+        <para>For AV1 video, the device shall generate a Key Frame in response to a synchronization
+          point request. If the Sequence Header changes during transmission, it shall be sent
+          in-band prior to or together with the Key Frame.</para>
       </section>
       <section xml:id="_Ref289166764">
         <title>JPEG over RTP</title>
@@ -1030,7 +1068,7 @@
           <title>RTSP</title>
           <section>
             <title>General</title>
-          <para>All devices and clients shall support RTSP ([RFC 2326]) for session initiation and playback control. RTSP shall use TCP as its transport protocol, the default TCP port for RTSP traffic is 554. The Session Description Protocol (SDP) shall be used to provide media stream information and SDP shall conform to [RFC 4566].</para>
+          <para>All devices and clients shall support RTSP ([RFC 2326]) for session initiation and playback control, except that a device that does not support RTSP shall support RTSPS as described in section <xref linkend="secure-rtsps"/> instead and shall signal the SecureRTSPStreaming capability. For such a device, the RTSP requirements in this specification apply to RTSPS. RTSP shall use TCP as its transport protocol, the default TCP port for RTSP traffic is 554. The Session Description Protocol (SDP) shall be used to provide media stream information and SDP shall conform to [RFC 4566].</para>
           <table>
             <title>RTSP methods.</title>
             <tgroup cols="4">
@@ -1370,10 +1408,12 @@ server->client:     RTSP/1.0 200 OK
           <title>RTSP over HTTP</title>
           <para>The RTSP over HTTP/HTTPS shall be supported in order to traverse a firewall. See Section <xref linkend="_Ref213038219"/> RTP/RTSP/HTTP/TCP.</para>
         </section>
-      <section>
+      <section xml:id="secure-rtsps">
         <title>Secure RTSPS</title>
         <para>Secure RTP streaming requires a secure channel for key exchange. For this reason the
-          RTSPS communication shall use TLS encryption. </para>
+          RTSPS communication shall use TLS encryption. The default TCP port for RTSPS traffic is 322 [RFC 7826].
+          A device may use a different port, in which case the port shall be included in the
+          rtsps URI returned by the device.</para>
       </section>
     </section>
     <section xml:id="_Ref231788974">
@@ -2187,7 +2227,7 @@ Sec-WebSocket-Protocol: rtsp.onvif.org
         <title>Cryptographic algorithm negotiation</title>
         <para>This mechanism allows the client to choose the encryption algorithm used by the device for SRTP.</para>
         <para>
-            The device shall list supported SRTP cryptographic algorithms via the SecureStreamingProtocolAlgorithms structure included in the Media2 service video encoder, audio encoder and metadata configuration elements as listed below: (ONVIF specification)
+            The device shall list supported SRTP cryptographic algorithms via the SecureStreamingProtocolAlgorithms structure included in the Media2 service video encoder, audio encoder, audio decoder and metadata configuration elements as listed below: (ONVIF specification)
             <itemizedlist>
                 <listitem>
                     <para>AudioEncoder2ConfigurationOptions</para>
@@ -2235,6 +2275,9 @@ Sec-WebSocket-Protocol: rtsp.onvif.org
                 </listitem>
                 <listitem>
                     <para>SetMetadataConfiguration</para>
+                </listitem>
+                <listitem>
+                    <para>SetAudioDecoderConfiguration</para>
                 </listitem>
             </itemizedlist>
         </para>
@@ -2321,6 +2364,12 @@ Sec-WebSocket-Protocol: rtsp.onvif.org
                 </listitem>
             </itemizedlist>
         </para>
+        <para>
+        Security Policy (SP) parameters in MIKEY define the SRTP cryptographic settings associated with the selected SRTP protection profile.
+        For AES_CM_128_HMAC_SHA1_80, SP type 10 (SRTP authentication on/off) shall be 1 or omitted. The value 0 shall not be used.
+        For AEAD SRTP cipher suites (e.g., AES-GCM), SP type 10 shall be 0 or omitted. Devices shall ignore SP type 10 for AEAD cipher suites, 
+        as authentication and integrity protection are inherent to the selected AEAD cipher suite and the authentication tag length is specified by SP type 20.
+        </para>        
         <section>
             <title>Key management through RTSP</title>
             <para>
@@ -2337,7 +2386,7 @@ Sec-WebSocket-Protocol: rtsp.onvif.org
                 <para>
                     When the device is providing the key, the SDP is required to have a media of
                     type RTP/SAVP and a MIKEY message, unless the device stream has been configured with the NONE SrtpSecurityAlgorithm.
-                    The MIKEY message shall contain the key information for the algorithm that was configured with SetAudioEncoderConfiguration, SetMetadataConfiguration and
+                    The MIKEY message shall contain the key information for the algorithm that was configured with SetAudioEncoderConfiguration, SetMetadataConfiguration, SetAudioDecoderConfiguration and
                     SetVideoEncoderConfiguration.
                     If the device stream has been configured with the NONE algorithm, the media shall be of type RTP/AVP and it shall not contain a MIKEY message. (ONVIF specification)
                     <programlisting><![CDATA[v=0
@@ -2358,12 +2407,12 @@ a=control:rtsp://movie.example.com/action/srtp_video
                     When the client is providing the key, it will add a KeyMgmt header
                     containing the MIKEY with transport type RTP/SAVP in the SETUP. (RFC 4567)
                     The client may request a different encryption algorithm than what is configured with
-                    SetAudioEncoderConfiguration, SetMetadataConfiguration and
+                    SetAudioEncoderConfiguration, SetMetadataConfiguration, SetAudioDecoderConfiguration and
                     SetVideoEncoderConfiguration for legacy reasons. Newer clients should respect the
                     encryption algorithm set in the configuration and avoid overriding it in the SETUP
                     request. The client shall not change the encryption algorithm after the stream has
                     been started. (ONVIF specification)
-                    <programlisting><![CDATA[SETUP rtsp://<RTSP_URI> RTSP/1.0
+                    <programlisting><![CDATA[SETUP rtsps://<RTSP_URI> RTSP/1.0
 CSeq: 2
 User-Agent: OmnicastRTSPClient/1.0
 Transport: RTP/SAVP/UDP;unicast
@@ -2374,6 +2423,45 @@ AIBAQMBFAcBAQgBAQoBAQsBCgAAACcAIQAe30C59UrClE0e27UP5h/Wty9UL8+dfzg+2ttmmo3kBAAAA
                     during the RTSP session setup. The SSRC shall be provided in the transport header
                     of the RTSP SETUP response. (RFC 2326 Section 12.39)
                 </para>
+                <para>
+                    For an audio back channel, the device includes the MIKEY key in the SDP media
+                    description of the back channel track. The client shall use this key to encrypt
+                    the audio back channel packets it sends to the device, and the device shall use
+                    the same key to decrypt them.
+                    <programlisting><![CDATA[m=audio 0 RTP/SAVP 0
+c=IN IP4 0.0.0.0
+b=AS:8
+a=key-mgmt:mikey AQAFAEsJfAUBAABSMfATAAAAAA...
+a=rtpmap:0 PCMU/8000
+a=sendonly
+a=control:audio_back
+]]>
+                    </programlisting>
+                </para>
+                <para>
+                    Alternatively, the client can supply its own key for the audio back channel by
+                    including a KeyMgmt header with a MIKEY message in the SETUP request for the
+                    audio back channel track, overriding the key provided by the device in the SDP.
+                    The device shall then use this new key to decrypt the audio back channel
+                    packets.
+                    <programlisting><![CDATA[SETUP rtsps://192.168.0.1/live1s1.sdp/audio_back RTSP/1.0
+CSeq: 2
+Authorization: Digest username="admin", realm="LIVE555 Streaming Media", 
+nonce="4c1dc8a68ea51fec57dd24b892c6ac38",
+uri="rtsps://192.168.0.1/live1s1.sdp", response="a0c646fe00936602851eb8e83eb68502"
+User-Agent: LIVE555 Streaming Media v2026.03.23
+Transport: RTP/SAVP;unicast;client_port=63460-63461
+KeyMgmt: prot=mikey; uri="rtsps://192.168.0.1/live1s1.sdp/audio_back"; 
+data="AQAFAD5+Fz0BAAAfpSX4AAAAAAsA7gShYz//NqwKEFwq5F31sCoL0v1+4tC1swgBAAAAGwABBgEBEAIBAAQBDAUBAAcBAQg
+BAQoBABQBEAAAACUAIQAcfkrX2Cu71pIds6levaylStUuUhjbHs7Arv9KgQSbFrGKAA=="
+]]>
+                    </programlisting>
+                </para>
+				<para>
+                    The initial MIKEY message used during RTSP SETUP should include a RAND payload, in accordance with RFC 3830.
+                    However, ONVIF compliant devices shall be capable of receiving and processing initial MIKEY messages that omit the RAND payload.
+                    Re-key/update messages shall not include a new RAND payload.
+                </para>             
             </section>
             <section>
                 <title>Client Re-Keying with MIKEY</title>

@@ -158,6 +158,26 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 						<xs:documentation>Indicates support for Stateful IPv6 DHCP.</xs:documentation>
 					</xs:annotation>
 				</xs:attribute>
+				<xs:attribute name="SNMP" type="xs:boolean">
+					<xs:annotation>
+						<xs:documentation>Indicates support for SNMP Device Management Extension with service configuration and initial user setup. Only SNMPv3 is supported.</xs:documentation>
+					</xs:annotation>
+				</xs:attribute>
+				<xs:attribute name="SNMPSecurityLevels" type="tt:StringList">
+					<xs:annotation>
+						<xs:documentation>Space-separated list of supported SNMP security levels. Valid values are defined by tds:SNMPSecurityLevel.</xs:documentation>
+					</xs:annotation>
+				</xs:attribute>
+				<xs:attribute name="SNMPAuthenticationProtocols" type="tt:StringList">
+					<xs:annotation>
+						<xs:documentation>Space-separated list of supported SNMP authentication protocols. Valid values are defined by tds:SNMPAuthenticationProtocol.</xs:documentation>
+					</xs:annotation>
+				</xs:attribute>
+				<xs:attribute name="SNMPPrivacyProtocols" type="tt:StringList">
+					<xs:annotation>
+						<xs:documentation>Space-separated list of supported SNMP privacy protocols. Valid values are defined by tds:SNMPPrivacyProtocol.</xs:documentation>
+					</xs:annotation>
+				</xs:attribute>
 				<xs:anyAttribute processContents="lax"/>
 			</xs:complexType>
 			<!--===============================-->
@@ -309,6 +329,11 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 				<xs:attribute name="CloudFirmwareUpgrade" type="xs:boolean">
 					<xs:annotation>
 						<xs:documentation>Indicates support for firmware upgrade through the cloud.</xs:documentation>
+					</xs:annotation>
+				</xs:attribute>
+				<xs:attribute name="AvailableFirmwareListing" type="xs:boolean">
+					<xs:annotation>
+						<xs:documentation>Specifies support for retrieving the list of available firmware through GetAvailableFirmwares.</xs:documentation>
 					</xs:annotation>
 				</xs:attribute>
 				<xs:attribute name="HttpFirmwareUpgrade" type="xs:boolean">
@@ -2489,6 +2514,162 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 				</xs:complexType>
 			</xs:element>	 		
 			<!--===============================-->
+			<xs:element name="GetAvailableFirmwares">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="IncludeBeta" type="xs:boolean" minOccurs="0" maxOccurs="1">
+							<xs:annotation>
+								<xs:documentation>Optional flag to include beta firmware versions in the response. If not passed, only stable firmware versions would be listed. Note that beta versions may not be available for devices via this channel.</xs:documentation>
+							</xs:annotation>
+						</xs:element>
+						<xs:element name="IncludePreviousVersions" type="xs:boolean" minOccurs="0" maxOccurs="1">
+							<xs:annotation>
+								<xs:documentation> Optional flag to include previous firmware versions in the response (for downgrade or rollback). If not passed, only newer firmware versions would be listed. </xs:documentation>
+							</xs:annotation>
+						</xs:element>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="GetAvailableFirmwaresResponse">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="FirmwareInfo" type="tds:FirmwareInfo" minOccurs="0" maxOccurs="unbounded">
+							<xs:annotation>
+								<xs:documentation>List of available firmware versions. If no valid upgrade or downgrade target exists, the list shall be empty.</xs:documentation>
+							</xs:annotation>
+						</xs:element>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:complexType name="FirmwareInfo">
+				<xs:sequence>
+					<xs:element name="FirmwareVersion" type="xs:string">
+						<xs:annotation>
+							<xs:documentation>Version identifier of the firmware.</xs:documentation>
+						</xs:annotation>
+					</xs:element>
+					<xs:element name="FirmwareDescription" type="xs:string" minOccurs="0" maxOccurs="1">
+						<xs:annotation>
+							<xs:documentation>Description of the firmware version.</xs:documentation>
+						</xs:annotation>
+					</xs:element>
+					<xs:element name="ReleaseDate" type="xs:dateTime" minOccurs="0" maxOccurs="1">
+						<xs:annotation>
+							<xs:documentation>The release date of the firmware version.</xs:documentation>	
+						</xs:annotation>
+					</xs:element>
+					<xs:element name="ReleaseInfoUri" type="xs:anyURI" minOccurs="0" maxOccurs="1">
+						<xs:annotation>
+							<xs:documentation>URI of release information for the firmware version, such as a release letter or release notes.</xs:documentation>
+						</xs:annotation>
+					</xs:element>
+					<xs:any namespace="##any" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>   <!-- first Vendor then ONVIF -->
+				</xs:sequence>
+				<xs:attribute name="Beta" type="xs:boolean" use="optional">
+					<xs:annotation>
+						<xs:documentation>Indicates whether the firmware version is a beta release.</xs:documentation>
+					</xs:annotation>
+				</xs:attribute>
+				<xs:attribute name="IsLatest" type="xs:boolean" use="optional">
+					<xs:annotation>
+						<xs:documentation>Indicates whether the firmware version is the latest official release.</xs:documentation>
+					</xs:annotation>
+				</xs:attribute>
+				<xs:anyAttribute processContents="lax"/>
+			</xs:complexType>
+			<!--===============================-->
+			<!--===============================-->
+			<!-- SNMP Device Management Extension - Only SNMPv3 is supported -->
+			<xs:element name="GetSNMPConfiguration">
+				<xs:complexType>
+					<xs:sequence/>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="GetSNMPConfigurationResponse">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="SNMPConfiguration" type="tds:SNMPConfiguration" minOccurs="1"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="SetSNMPConfiguration">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="SNMPConfiguration" type="tds:SNMPConfiguration" minOccurs="1"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="SetSNMPConfigurationResponse">
+				<xs:complexType>
+					<xs:sequence/>
+				</xs:complexType>
+			</xs:element>
+			
+			<!--=========================================-->
+			<!--  Begin, SNMPConfiguration             -->
+			<!--=========================================-->
+			<xs:simpleType name="SNMPSecurityLevel">
+				<xs:restriction base="xs:string">
+					<xs:enumeration value="noAuthNoPriv"/>
+					<xs:enumeration value="authNoPriv"/>
+					<xs:enumeration value="authPriv"/>
+				</xs:restriction>
+			</xs:simpleType>
+			
+			<xs:simpleType name="SNMPAuthenticationProtocol">
+				<xs:restriction base="xs:string">
+					<xs:enumeration value="HMAC_SHA_256"/> <!-- usmHMAC192SHA256AuthProtocol, 1.3.6.1.6.3.10.1.1.5 -->
+					<xs:enumeration value="HMAC_SHA_384"/> <!-- usmHMAC256SHA384AuthProtocol, 1.3.6.1.6.3.10.1.1.6 -->
+					<xs:enumeration value="HMAC_SHA_512"/> <!-- usmHMAC384SHA512AuthProtocol, 1.3.6.1.6.3.10.1.1.7 -->
+				</xs:restriction>
+			</xs:simpleType>
+			
+			<xs:simpleType name="SNMPPrivacyProtocol">
+				<xs:restriction base="xs:string">
+					<xs:enumeration value="CFB_AES_128"/>  <!-- usmAesCfb128Protocol, 1.3.6.1.6.3.10.1.2.4 -->
+					<xs:enumeration value="CFB_AES_192"/>  <!-- usmAESCfb192PrivProtocol (ESO-CONSORTIUM-MIB), 1.3.6.1.4.1.14832.1.3 -->
+					<xs:enumeration value="CFB_AES_256"/>  <!-- usmAESCfb256PrivProtocol (ESO-CONSORTIUM-MIB), 1.3.6.1.4.1.14832.1.4 -->
+				</xs:restriction>
+			</xs:simpleType>
+			
+			
+			<xs:complexType name="SNMPConfiguration">
+				<xs:sequence>
+					<xs:element name="Enabled" type="xs:boolean">
+						<xs:annotation><xs:documentation>Indicates whether the SNMP service is enabled. Setting it to false disables the service and removes the initial user, all other SNMP users and all derived keys.</xs:documentation></xs:annotation>
+					</xs:element>
+					<xs:element name="EngineID" type="xs:hexBinary" minOccurs="0">
+						<xs:annotation><xs:documentation>The SNMP engine ID (snmpEngineID, RFC 3411) of the device. Read-only: returned by GetSNMPConfiguration and ignored in a SetSNMPConfiguration request.</xs:documentation></xs:annotation>
+					</xs:element>
+					<xs:element name="ListeningPort" type="xs:int" minOccurs="0">
+						<xs:annotation><xs:documentation>The UDP port of the SNMP agent. Valid range is 1 to 65535.</xs:documentation></xs:annotation>
+					</xs:element>
+					<xs:element name="InitialUserName" type="xs:string" minOccurs="0">
+						<xs:annotation><xs:documentation>User name of the initial SNMPv3 USM user.</xs:documentation></xs:annotation>
+					</xs:element>
+					<xs:element name="SecurityLevel" type="xs:string" minOccurs="0">
+						<xs:annotation><xs:documentation>tds:SNMPSecurityLevel lists the acceptable values.</xs:documentation></xs:annotation>
+					</xs:element>
+					<xs:element name="AuthenticationProtocol" type="xs:string" minOccurs="0">
+						<xs:annotation><xs:documentation>tds:SNMPAuthenticationProtocol lists the acceptable values.</xs:documentation></xs:annotation>
+					</xs:element>
+					<xs:element name="AuthenticationPassword" type="xs:string" minOccurs="0">
+						<xs:annotation><xs:documentation>Authentication password of the initial user. Shall not be returned by GetSNMPConfiguration.</xs:documentation></xs:annotation>
+					</xs:element>
+					<xs:element name="PrivacyProtocol" type="xs:string" minOccurs="0">
+						<xs:annotation><xs:documentation>tds:SNMPPrivacyProtocol lists the acceptable values.</xs:documentation></xs:annotation>
+					</xs:element>
+					<xs:element name="PrivacyPassword" type="xs:string" minOccurs="0">
+						<xs:annotation><xs:documentation>Privacy password of the initial user. Shall not be returned by GetSNMPConfiguration.</xs:documentation></xs:annotation>
+					</xs:element>
+					<xs:any namespace="##any" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>	<!-- first ONVIF then Vendor -->
+				</xs:sequence>
+				<xs:anyAttribute namespace="##any" processContents="lax"/>
+			</xs:complexType>
+			
+			<!--=========================================-->
+			<!--  End, SNMPConfiguration               -->
+			<!--=========================================-->
 			<!--===============================-->
 		</xs:schema>
 	</wsdl:types>
@@ -3110,6 +3291,25 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 	</wsdl:message>
 	<wsdl:message name="SetHashingAlgorithmResponse">
 		<wsdl:part name="parameters" element="tds:SetHashingAlgorithmResponse"/>
+	</wsdl:message>
+	<wsdl:message name="GetAvailableFirmwaresRequest">
+		<wsdl:part name="parameters" element="tds:GetAvailableFirmwares"/>
+	</wsdl:message>
+	<wsdl:message name="GetAvailableFirmwaresResponse">
+		<wsdl:part name="parameters" element="tds:GetAvailableFirmwaresResponse"/>
+	</wsdl:message>
+	
+	<wsdl:message name="GetSNMPConfigurationRequest">
+		<wsdl:part name="parameters" element="tds:GetSNMPConfiguration"/>
+	</wsdl:message>
+	<wsdl:message name="GetSNMPConfigurationResponse">
+		<wsdl:part name="parameters" element="tds:GetSNMPConfigurationResponse"/>
+	</wsdl:message>
+	<wsdl:message name="SetSNMPConfigurationRequest">
+		<wsdl:part name="parameters" element="tds:SetSNMPConfiguration"/>
+	</wsdl:message>
+	<wsdl:message name="SetSNMPConfigurationResponse">
+		<wsdl:part name="parameters" element="tds:SetSNMPConfigurationResponse"/>
 	</wsdl:message>
 	
 	<wsdl:portType name="Device">
@@ -3766,7 +3966,25 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 			<wsdl:input message="tds:SetHashingAlgorithmRequest"/>
 			<wsdl:output message="tds:SetHashingAlgorithmResponse"/>
 		</wsdl:operation>
+		<wsdl:operation name="GetAvailableFirmwares">
+			<wsdl:documentation>
+				This operation returns the list of firmware versions available for the device. The returned firmware version strings shall be valid values for the Version parameter of the UpgradeFirmware operation.
+			</wsdl:documentation>
+			<wsdl:input message="tds:GetAvailableFirmwaresRequest"/>
+			<wsdl:output message="tds:GetAvailableFirmwaresResponse"/>
+		</wsdl:operation>
 
+		<wsdl:operation name="GetSNMPConfiguration">
+			<wsdl:documentation>This operation returns the current SNMPv3 service configuration, including the engine ID (RFC 3411) of the device. Only SNMPv3 is supported. Passwords are never returned. The supported security levels and protocols are signalled by the SNMP capabilities.</wsdl:documentation>
+			<wsdl:input message="tds:GetSNMPConfigurationRequest"/>
+			<wsdl:output message="tds:GetSNMPConfigurationResponse"/>
+		</wsdl:operation>
+		<wsdl:operation name="SetSNMPConfiguration">
+			<wsdl:documentation>This operation enables or disables the SNMP service and configures the listening port and the initial SNMPv3 user, in accordance with core specification. Only SNMPv3 is supported. The SNMP engine ID is assigned by the device and cannot be configured, see core specification. Only the authentication and privacy protocols specified in core specification are accepted.</wsdl:documentation>
+			<wsdl:input message="tds:SetSNMPConfigurationRequest"/>
+			<wsdl:output message="tds:SetSNMPConfigurationResponse"/>
+		</wsdl:operation>
+		
 		<!--===============================-->
 		<!--The definition and interfaces for the Security have been deprecated with release 16.12
 			The Security part was handed over to Security Configuration Service.
@@ -4771,6 +4989,34 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 		</wsdl:operation>
 		<wsdl:operation name="SetHashingAlgorithm">
 			<soap:operation soapAction="http://www.onvif.org/ver10/device/wsdl/SetHashingAlgorithm"/>
+			<wsdl:input>
+				<soap:body use="literal"/>
+			</wsdl:input>
+			<wsdl:output>
+				<soap:body use="literal"/>
+			</wsdl:output>
+		</wsdl:operation>
+		<wsdl:operation name="GetAvailableFirmwares">
+			<soap:operation soapAction="http://www.onvif.org/ver10/device/wsdl/GetAvailableFirmwares"/>
+			<wsdl:input>
+				<soap:body use="literal"/>
+			</wsdl:input>
+			<wsdl:output>
+				<soap:body use="literal"/>
+			</wsdl:output>
+		</wsdl:operation>
+
+		<wsdl:operation name="GetSNMPConfiguration">
+			<soap:operation soapAction="http://www.onvif.org/ver10/device/wsdl/GetSNMPConfiguration"/>
+			<wsdl:input>
+				<soap:body use="literal"/>
+			</wsdl:input>
+			<wsdl:output>
+				<soap:body use="literal"/>
+			</wsdl:output>
+		</wsdl:operation>
+		<wsdl:operation name="SetSNMPConfiguration">
+			<soap:operation soapAction="http://www.onvif.org/ver10/device/wsdl/SetSNMPConfiguration"/>
 			<wsdl:input>
 				<soap:body use="literal"/>
 			</wsdl:input>

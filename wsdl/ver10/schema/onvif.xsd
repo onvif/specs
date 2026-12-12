@@ -1036,6 +1036,7 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 			<xs:enumeration value="MPV4-ES"/>			<!-- MPV4-ES actually references MP4V-ES.  For backward compatibility, it remains misspelled. -->
 			<xs:enumeration value="H264"/>
 			<xs:enumeration value="H265"/>
+			<xs:enumeration value="AV1"/>
 		</xs:restriction>
 	</xs:simpleType>
 	<!--===============================-->
@@ -1044,10 +1045,11 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 			<xs:enumeration value="Simple"/>			<!-- MPEG4 SP -->
 			<xs:enumeration value="AdvancedSimple"/>	<!-- MPEG4 ASP -->
 			<xs:enumeration value="Baseline"/>			<!-- H264 Baseline -->
-			<xs:enumeration value="Main"/>				<!-- H264 Main, H.265 Main -->
+			<xs:enumeration value="Main"/>				<!-- H264 Main, H.265 Main, AV1 Main -->
 			<xs:enumeration value="Main10"/>			<!-- H265 Main 10 -->
 			<xs:enumeration value="Extended"/>			<!-- H264 Extended -->
-			<xs:enumeration value="High"/>				<!-- H264 High -->
+			<xs:enumeration value="High"/>			<!-- H264 High, AV1 High -->
+			<xs:enumeration value="Professional"/>	<!-- AV1 Professional -->
 		</xs:restriction>
 	</xs:simpleType>
 	<xs:simpleType name="EncodingStrategyScopes">
@@ -1100,7 +1102,7 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 				</xs:sequence>
 				<xs:attribute name="GovLength" type="xs:int">
 					<xs:annotation>
-						<xs:documentation>Group of Video frames length. Determines typically the interval in which the I-Frames will be coded. An entry of 1 indicates I-Frames are continuously generated. An entry of 2 indicates that every 2nd image is an I-Frame, and 3 only every 3rd frame, etc. The frames in between are coded as P or B Frames.</xs:documentation>
+						<xs:documentation>Group of Video frames length. Determines typically the interval in which the I-Frames will be coded. An entry of 1 indicates I-Frames are continuously generated. An entry of 2 indicates that every 2nd image is an I-Frame, and 3 only every 3rd frame, etc. The frames in between are coded as P or B Frames. The actual interval may be higher due to e.g. dynamic encoding.</xs:documentation>
 					</xs:annotation>
 				</xs:attribute>
 				<xs:attribute name="AnchorFrameDistance" type="xs:int">
@@ -1173,6 +1175,31 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 					<xs:documentation>When this parameter is set to a non-zero value, ConstantBitRate shall be ignored.</xs:documentation>
 				</xs:annotation>
 			</xs:element>
+			<xs:element name="DynamicGov" type="xs:boolean" minOccurs="0">
+				<xs:annotation>
+					<xs:documentation>Optional - Indicates if the device is allowed to dynamically change the GovLength. The GovLength is the minimum interval rather than a fixed value. The MaxGovLength is the upper bound.</xs:documentation>
+				</xs:annotation>
+			</xs:element>
+			<xs:element name="MaxGovLength" type="xs:int" minOccurs="0">
+				<xs:annotation>
+					<xs:documentation>Optional - Indicates the maximum interval in which the I-Frames will be coded.</xs:documentation>
+				</xs:annotation>
+			</xs:element>
+			<xs:element name="DynamicFPS" type="xs:boolean" minOccurs="0">
+				<xs:annotation>
+					<xs:documentation>Optional - Indicates that device is allowed to skip unnecessary P-frames when there is no motion. To ensure a minimum framerate, set MinFrameRate. The FrameRateLimit is the upper bound. GuaranteedFrameRate should be disabled automatically when DynamicFps is enabled.</xs:documentation>
+				</xs:annotation>
+			</xs:element>
+			<xs:element name="MinFrameRate" type="xs:float" minOccurs="0">
+				<xs:annotation>
+					<xs:documentation>Optional - Indicates the minimum framerate.</xs:documentation>
+				</xs:annotation>
+			</xs:element>
+			<xs:element name="EncodingStrategy" type="xs:string" minOccurs="0">
+				<xs:annotation>
+					<xs:documentation>Optional - Indicates the encoding strategy for reducing detail in regions of lower interest. It affects performance of DynamicGov and DynamicFPS.</xs:documentation>
+				</xs:annotation>
+			</xs:element>
 			<xs:any namespace="##any" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>   <!-- first ONVIF then Vendor -->
 		</xs:sequence>
 		<xs:attribute name="ConstantBitRate" type="xs:boolean">
@@ -1242,6 +1269,26 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 				<xs:documentation>
 					Indicates the support for the GuaranteedFrameRate attribute on the VideoEncoder2Configuration element.
 				</xs:documentation>
+			</xs:annotation>
+		</xs:attribute>
+		<xs:attribute name="DynamicGovSupported" type="xs:boolean">
+			<xs:annotation>
+				<xs:documentation>Indicates the support for enabling DynamicGOV and configuring MaxGovLength.</xs:documentation>
+			</xs:annotation>
+		</xs:attribute>
+		<xs:attribute name="MaxGovLengthRange" type="tt:IntList">
+			<xs:annotation>
+				<xs:documentation>Exactly two values, which define the Lower and Upper bounds for the supported maximum group of Video frames length used for DynamicGov. These values typically correspond to the I-Frame distance.</xs:documentation>
+			</xs:annotation>
+		</xs:attribute>
+		<xs:attribute name="DynamicFpsSupported" type="xs:boolean">
+			<xs:annotation>
+				<xs:documentation>Indicates the support for enabling DynamicFPS and configuring MinFrameRate.</xs:documentation>
+			</xs:annotation>
+		</xs:attribute>
+		<xs:attribute name="EncodingStrategiesSupported" type="tt:StringAttrList">
+			<xs:annotation>
+				<xs:documentation>List of supported encoding strategy modes defined by the device for dynamically compressing part of the image. The list must be ordered from lowest to highest compression level and must include a disabled mode.</xs:documentation>
 			</xs:annotation>
 		</xs:attribute>
 		<xs:attribute name="SecureStreamingProtocolAlgorithms" type="tt:StringAttrList" use="optional">
@@ -1976,12 +2023,12 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 	<xs:sequence>
 		<xs:element name="CenterFrequency" type="xs:int">
 			<xs:annotation>
-				<xs:documentation>The center frequency of the band in hertz (Readonly). For example, value of 1000 refers to 1kHz and 2000 refers to 2kHz.</xs:documentation>
+				<xs:documentation>The frequency of the band in hertz (Readonly). For example, value of 1000 refers to 1kHz and 2000 refers to 2kHz.</xs:documentation>
 			</xs:annotation>
 		</xs:element>
 		<xs:element name="Decibel" type="xs:float">
 			<xs:annotation>
-				<xs:documentation>Decibel value associated with the center frequency.</xs:documentation>
+				<xs:documentation>Decibel value associated with the band.</xs:documentation>
 			</xs:annotation>
 		</xs:element>
 		<xs:any namespace="##any" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>
@@ -2021,7 +2068,7 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 			</xs:element>
 			<xs:element name="FrequencyDecibelPair" type="tt:FrequencyDecibelPair" minOccurs="0" maxOccurs="unbounded">
 				<xs:annotation>
-					<xs:documentation>List of frequency decibel pairs, each defined by a center frequency and its corresponding decibel value.</xs:documentation>
+					<xs:documentation>List of frequency decibel pairs, each defined by the frequency of the band and its corresponding decibel value.</xs:documentation>
 				</xs:annotation>
 			</xs:element>
 			<xs:any namespace="##any" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>   <!-- first Vendor then ONVIF -->
@@ -2092,6 +2139,11 @@ decoding .A decoder shall decode every data it receives (according to its capabi
 				<xs:sequence>
 					<xs:any namespace="##any" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>   <!-- first Vendor then ONVIF -->
 				</xs:sequence>
+				<xs:attribute name="SecureStreamingProtocolAlgorithm" type="xs:string" use="optional">
+					<xs:annotation>
+						<xs:documentation>Defines the cryptographic algorithm to use as defined by tt:SrtpSecurityAlgorithms.This parameter is applicable only to the ONVIF Media2 Service.</xs:documentation>
+					</xs:annotation>
+				</xs:attribute>
 				<xs:anyAttribute processContents="lax"/>
 			</xs:extension>
 		</xs:complexContent>
@@ -2213,7 +2265,7 @@ decoding .A decoder shall decode every data it receives (according to its capabi
 					<xs:element name="Bitrate" type="xs:int">
 						<xs:annotation>
 							<xs:documentation>
-								The bitrate of the audio stream in bits per second.
+								The bitrate of the audio stream in kbps.
 							</xs:documentation>
 						</xs:annotation>
 					</xs:element>
@@ -3195,7 +3247,7 @@ decoding .A decoder shall decode every data it receives (according to its capabi
 		</xs:sequence>
 	</xs:complexType>
 	<!--===============================-->
-	<xs:complexType name="NetworkZeroConfiguration">
+	<xs:complexType name="NetworkZeroConfigurationEntry">
 		<xs:sequence>
 			<xs:element name="InterfaceToken" type="tt:ReferenceToken">
 				<xs:annotation>
@@ -3212,15 +3264,24 @@ decoding .A decoder shall decode every data it receives (according to its capabi
 					<xs:documentation>The zero-configuration IPv4 address(es)</xs:documentation>
 				</xs:annotation>
 			</xs:element>
-			<xs:element name="Extension" type="tt:NetworkZeroConfigurationExtension" minOccurs="0"/>
 		</xs:sequence>
 		<xs:anyAttribute processContents="lax"/>
+	</xs:complexType>
+	<!--===============================-->
+	<xs:complexType name="NetworkZeroConfiguration">
+		<xs:complexContent>
+			<xs:extension base="tt:NetworkZeroConfigurationEntry">
+				<xs:sequence>
+					<xs:element name="Extension" type="tt:NetworkZeroConfigurationExtension" minOccurs="0"/>
+				</xs:sequence>
+			</xs:extension>
+		</xs:complexContent>
 	</xs:complexType>
 	<!--===============================-->
 	<xs:complexType name="NetworkZeroConfigurationExtension">
 		<xs:sequence>
 			<xs:any namespace="##other" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>
-			<xs:element name="Additional" type="tt:NetworkZeroConfiguration" minOccurs="0" maxOccurs="unbounded">
+			<xs:element name="Additional" type="tt:NetworkZeroConfigurationEntry" minOccurs="0" maxOccurs="unbounded">
 				<xs:annotation>
 					<xs:documentation>Optional array holding the configuration for the second and possibly further interfaces.</xs:documentation>
 				</xs:annotation>
@@ -4667,6 +4728,13 @@ decoding .A decoder shall decode every data it receives (according to its capabi
 						</xs:documentation>
 					</xs:annotation>
 				</xs:attribute>
+				<xs:attribute name="MaxRecordedTours" type="xs:int">
+					<xs:annotation>
+						<xs:documentation>
+							Indicates the maximum number of different tours that can be recorded.
+						</xs:documentation>
+					</xs:annotation>
+				</xs:attribute>
 				<xs:anyAttribute processContents="lax"/>
 			</xs:extension>
 		</xs:complexContent>
@@ -4701,7 +4769,7 @@ decoding .A decoder shall decode every data it receives (according to its capabi
 			</xs:element>
 			<xs:element name="PTZPresetTourOperation" type="tt:PTZPresetTourOperation" minOccurs="0" maxOccurs="unbounded">
 				<xs:annotation>
-					<xs:documentation>Indicates which preset tour operations are available for this PTZ Node.</xs:documentation>
+					<xs:documentation>List of operations provided for preset tours.</xs:documentation>
 				</xs:annotation>
 			</xs:element>
 			<xs:element name="Extension" type="tt:PTZPresetTourSupportedExtension" minOccurs="0"/>
@@ -5268,6 +5336,11 @@ decoding .A decoder shall decode every data it receives (according to its capabi
 				<xs:documentation>Unique identifier of this preset tour.</xs:documentation>
 			</xs:annotation>
 		</xs:attribute>
+		<xs:attribute name="IsRecorded" type="xs:boolean">
+			<xs:annotation>
+				<xs:documentation>Signal that this tour has been recorded and may have an empty list of tour spots.</xs:documentation>
+			</xs:annotation>
+		</xs:attribute>
 		<xs:anyAttribute processContents="lax"/>
 	</xs:complexType>
 	<!--===============================-->
@@ -5478,7 +5551,7 @@ decoding .A decoder shall decode every data it receives (according to its capabi
 			</xs:element>
 			<xs:element name="Direction" type="tt:PTZPresetTourDirection" minOccurs="0" maxOccurs="unbounded">
 				<xs:annotation>
-					<xs:documentation>Supported options for Direction of Preset Tour.</xs:documentation>
+					<xs:documentation>Supported direction of Preset Tour. Defaults to forward.</xs:documentation>
 				</xs:annotation>
 			</xs:element>
 			<xs:element name="Extension" type="tt:PTZPresetTourStartingConditionOptionsExtension" minOccurs="0"/>
@@ -8965,10 +9038,32 @@ and sample rate. </xs:documentation>
 					<xs:documentation>The RTSP session timeout.</xs:documentation>
 				</xs:annotation>
 			</xs:element>
+			<xs:element name="SRTPProtocolAlgorithm" type="xs:string" minOccurs="0">
+				<xs:annotation>
+					<xs:documentation>If SRTP playback streaming is supported, this optional parameter specifies the cryptographic algorithm to be used for the SRTP playback session, as defined by tt:SrtpSecurityAlgorithms.</xs:documentation>
+				</xs:annotation>
+			</xs:element>
 			<xs:any namespace="##any" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>   <!-- first Vendor then ONVIF -->
 		</xs:sequence>
 		<xs:anyAttribute processContents="lax"/>
 	</xs:complexType>
+	<!--===============================-->
+	<xs:complexType name="ReplayStreamSetup">
+		<xs:sequence>
+			<xs:element name="Stream" type="tt:StreamType">
+				<xs:annotation>
+					<xs:documentation>Defines if a multicast or unicast stream is requested</xs:documentation>
+				</xs:annotation>
+			</xs:element>
+			<xs:element name="Transport" type="tt:Transport"/>
+			<xs:any namespace="##any" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>   <!-- first Vendor then ONVIF -->
+		</xs:sequence>
+		<xs:attribute name="SRTP" type="xs:boolean" use="optional">
+			<xs:annotation><xs:documentation>When set to true, this flag indicates that SRTP playback streaming is requested. When set to false or omitted, RTP and RTSP playback streaming behaviour remains unchanged.</xs:documentation></xs:annotation>
+		</xs:attribute>
+		<xs:anyAttribute processContents="lax"/>
+	</xs:complexType>
+	<!--===============================-->
 	<!--===============================-->
 	<!--         End, Replay Types         		  -->
 	<!--===============================-->
