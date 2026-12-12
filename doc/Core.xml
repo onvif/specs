@@ -2291,17 +2291,20 @@ DATE: when response was generated
       <title>Security</title>
       <section>
         <title>Authentication over HTTP and HTTPS</title>
-        <para>The services defined in this standard, whenever consumed overt HTTP and HTTPS, shall be protected using digest authentication according to [RFC 2617] with the following exceptions.</para>
+        <para>The services defined in this standard, whenever consumed over HTTP or HTTPS, shall be
+          protected using HTTP Digest authentication according to [RFC 2617]. This applies to all
+          devices, including devices that support only HTTPS. MD5 is the default digest algorithm;
+          support for SHA-256 is optional (see <xref linkend="sha256-digest"/>).</para>
+        <para>In addition to Digest authentication, a device may support one or more of the following:</para>
         <itemizedlist>
           <listitem>
-            <para>Legacy devices supporting [WS-UsernameToken] and</para>
+            <para>[WS-UsernameToken], for legacy devices only.</para>
           </listitem>
           <listitem>
-            <para>TLS client authorization and</para>
+            <para>TLS client authentication.</para>
           </listitem>
           <listitem>
-            <para>Devices supporting JWT client authorization based on [RFC 6750], only over
-              HTTPS.</para>
+            <para>JWT client authorization based on [RFC 6750], only over HTTPS.</para>
           </listitem>
         </itemizedlist>
         <para>If server supports both digest authentication as specified in [RFC 2617] and the user name token profile as specified in WS-Security the following behavior shall be adapted: a web service request can be authenticated on the HTTP level via digest authentication [RFC 2617] or on the web service level via the WS-Security (WSS) framework. If a client does not supply authentication credentials along with a web service request, the server shall assume that the client intends to use digest authentication [RFC 2617], if required. Hence, if a client does not provide authentication credentials when requesting a service that requires authentication, it will receive an HTTP 401 error according to [RFC 2617]. Note that this behaviour on the server’s side differs from the case of supporting only username token profile, which requires for this case an HTTP 400 error on the HTTP level and a SOAP:Fault env:Sender ter:NotAuthorized error on the WS level.</para>
@@ -2323,7 +2326,7 @@ DATE: when response was generated
       </section>
       <section>
         <title>Authentication over SCTP</title>
-        <para>The services defined in this standard, whenever consumed overt SCTP, shall be protected using digest authentication according to [WS-BinarySecurityToken].</para>
+        <para>The services defined in this standard, whenever consumed over SCTP, shall be protected using digest authentication according to [WS-BinarySecurityToken].</para>
         <para>Since HTTP headers are not present when consuming the services over SCTP, upon authentication failure the device shall return only a SOAP:Fault env:Sender ter:NotAuthorized error on the WS level.</para>
         <para><xref linkend="AuthenticationFlowSCTP" /> summarizes the authentication of a web service request by a server over SCTP.</para>
         <figure xml:id="AuthenticationFlowSCTP">
@@ -2336,7 +2339,7 @@ DATE: when response was generated
         </figure>
         <para>WS-Security BinarySecurityToken does not provide security. It is recommended to always configure the device for TLS-based access (see Security Service). A protected transport level of security will provide an acceptable level of security in many systems. WS-Security BinarySecurityToken should never be used without TLS.</para>
       </section>
-	  <section>
+	  <section xml:id="sha256-digest">
         <title>SHA-256 Support in HTTP and RTSP digest authentication</title>
         <para>To support the SHA-256 hashing algorithm in HTTP and RTSP digest authentication, an ONVIF compliant device and client should follow [RFC 7616].</para>
         <para>The table below explains the default and optional parameters for ONVIF compliant devices:</para>
