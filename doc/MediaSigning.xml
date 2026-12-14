@@ -275,7 +275,7 @@
         hash value from any long input string. Hashing is used in two contexts; 1)
         to get a short representation of each NAL Unit to put in a list, and 2) as message digest
         when generating signatures. Note that these two can be different. The same hashing
-        algorithms have to be used in both the device and the client. The device specifies which
+        algorithms have to be used in both the device and at validation. The device specifies which
         hashing algorithms were used, which for example limits the ability for the client to put
         extra security on some videos.</para>
       <para><emphasis role="bold">Signing algorithm</emphasis>. The standard specifies the signing
@@ -1394,8 +1394,8 @@
               <xref linkend="section_o3s_njq_bwb"/>.</para>
             <para>Verify the computed active parameter sets hash against the corresponding hash in
               the SEI.</para>
-            <para>Upon failure, the client shall signal NOT AUTHENTIC.</para>
-            <para>If the active parameter sets alter during validation, the client shall signal NOT
+            <para>Upon failure, the validation shall signal NOT AUTHENTIC.</para>
+            <para>If the active parameter sets alter, the validation shall signal NOT
               AUTHENTIC.</para>
           </listitem>
           <listitem>
@@ -1409,13 +1409,13 @@
               list if present in the SEI.</para>
           </listitem>
           <listitem>
-            <para>The client shall signal AUTHENTIC if all computed hashes are verified
+            <para>The validation shall signal AUTHENTIC if all computed hashes are verified
               successfully against the hashes in the SEI, and the order is preserved and no NAL
               Units are missing.</para>
-            <para>If any missing NAL Unit is detected the client shall signal AUTHENTIC WITH
+            <para>If any missing NAL Unit is detected the validation shall signal AUTHENTIC WITH
               MISSING NAL UNITS.</para>
-            <para>If no SEIs are present the client shall signal NOT SIGNED.</para>
-            <para>If none of the above applies the video is not authentic and the client shall
+            <para>If no SEIs are present the validation shall signal NOT SIGNED.</para>
+            <para>If none of the above applies the video is not authentic and the validation shall
               signal NOT AUTHENTIC.</para>
           </listitem>
         </itemizedlist>
@@ -1423,13 +1423,13 @@
     </section>
     <section xml:id="section_bjs_njq_bwb">
       <title>Certificate validation</title>
-      <para>In order to validate the certificate, one follows the certificate chain from the leaf
-        certificate to the root certificate according to the x.509 standard. Since Onvif does not
-        provide a trusted certificate store the client implementor and/or the end user must install
-        trusted root CA certificates in the client. Typically one also needs the intermediate CA
-        certificate which is also provided by the device. When verifying old video, it may happen
-        that the certificates have expired as compared to the current date. However, the
-        verification concerns the date that the video was created as such the date should be
+      <para>In order to validate the certificate, one sequentially verifies the certificate chain
+        from the leaf certificate to the root CA certificate according to the x.509 standard. Since
+        Onvif does not provide a trusted certificate store the client implementor and/or the end
+        user must add necessary trusted root CA certificates separately. Typically, the certificate
+        chain also includes intermediate CA certificates provided by the device. When verifying old
+        video, it can happen that the certificates have expired as compared to the current date.
+        However, the verification is subject to the date of creation and shall therefore be
         validated against the claimed recording date rather than the current date. </para>
     </section>
     <section xml:id="section_cjs_njq_bwb">
