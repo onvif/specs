@@ -1274,4 +1274,35 @@ equation after
     </xsl:otherwise>
   </xsl:choose>
 </xsl:param>
+
+<!--==============================================================-->
+<!--  Cross-document references (olink)                           -->
+<!--==============================================================-->
+<!-- Directory URI (with trailing slash) holding the <targetdoc>.db
+     target files produced by build.pl with collect.xref.targets=only. -->
+<xsl:param name="onvif.olink.dir"/>
+
+<!-- Output only the generated reference text (e.g. 5.2.1.1, Annex A,
+     Table 3) of the target as plain text, without a hyperlink. -->
+<xsl:template match="d:olink">
+  <xsl:variable name="targetdoc" select="string(@targetdoc)"/>
+  <xsl:variable name="targetptr" select="string(@targetptr)"/>
+  <xsl:variable name="target"
+                select="document(concat($onvif.olink.dir, $targetdoc, '.db'))//*[@targetptr = $targetptr][1]"/>
+  <xsl:choose>
+    <xsl:when test="$targetdoc != '' and $targetptr != '' and $target">
+      <xsl:value-of select="normalize-space($target/xreftext)"/>
+    </xsl:when>
+    <xsl:otherwise>
+      <xsl:message>
+        <xsl:text>ONVIF olink error: unresolved olink targetdoc="</xsl:text>
+        <xsl:value-of select="$targetdoc"/>
+        <xsl:text>" targetptr="</xsl:text>
+        <xsl:value-of select="$targetptr"/>
+        <xsl:text>"</xsl:text>
+      </xsl:message>
+      <xsl:text>??</xsl:text>
+    </xsl:otherwise>
+  </xsl:choose>
+</xsl:template>
 </xsl:stylesheet>

@@ -360,6 +360,18 @@ font-family: monospace;
         Figure <xsl:number count="db:figure" level="any" format="1"/>
     </xsl:template>
     
+    <!-- Cross-document reference: number of the target in doc/<targetdoc>.xml, as plain text -->
+    <xsl:template match="db:olink">
+        <xsl:variable name="ptr" select="string(@targetptr)"/>
+        <xsl:variable name="target" select="document(concat(@targetdoc, '.xml'))//*[@xml:id=$ptr][1]"/>
+        <xsl:choose>
+            <xsl:when test="$target">
+                <xsl:apply-templates mode="ref" select="$target"/>
+            </xsl:when>
+            <xsl:otherwise>??</xsl:otherwise>
+        </xsl:choose>
+    </xsl:template>
+    
     <xsl:template match="db:link">
         <xsl:element name="a">
             <xsl:attribute name="href"><xsl:value-of select="@xlink:href"/></xsl:attribute>
