@@ -18,30 +18,24 @@ classes:
     class_uri: sosa:FeatureOfInterest
     description: >-
       Abstract base for the particular real-world entity whose property is
-      observed. A concrete subclass identifies the kind of entity, and the
-      optional id identifies the individual. Without an id the entity is
-      anonymous and is not asserted to be the same as another feature.
+      observed. A concrete subclass identifies the kind of entity, and its
+      mandatory id identifies the individual.
 
       This bundle defines no concrete subclasses. A module that uses the
       hasFeatureOfInterest field shall define or import at least one.
-    attributes:
+    slots:
+      - '@type'
+      - id
+    slot_usage:
       '@type':
-        designates_type: true
-        range: curie
-        required: true
         pattern: '^(?!sosa:FeatureOfInterest$).+'
         description: >-
           The CURIE of the concrete subclass identifying the entity's kind.
           The pattern prevents the JSON Schema generator from accepting the
           abstract base itself when no concrete subclasses are loaded.
       id:
-        range: UUID
-        required: false
-        # Constrain optional values to exclude null in the generated JSON Schema.
-        all_of:
-          - range: UUID
         description: >-
-          UUID identifying the observed entity, when it is known.
+          Mandatory UUID identifying the observed entity.
 
   SOSAExtendedFeatureOfInterest:
     abstract: true
@@ -49,15 +43,13 @@ classes:
     description: >-
       Abstract feature of interest with optional spatial context. A concrete
       subclass identifies the kind of entity; space describes its location.
-    attributes:
+    slot_usage:
       '@type':
-        designates_type: true
-        range: curie
-        required: true
         pattern: '^(?!sosa:FeatureOfInterest$|onvif:SOSAExtendedFeatureOfInterest$).+'
         description: >-
           The CURIE of the concrete subclass. The pattern prevents the JSON
           Schema generator from accepting either abstract base as an instance.
+    attributes:
       space:
         range: Location
         inlined: true
@@ -77,11 +69,11 @@ classes:
       reading, a vehicle classification, a speed. A concrete subclass of
       SOSAObservationResult describes the result; a more specific observation
       class may constrain its hasResult slot to the corresponding result class.
-    attributes:
+    slots:
+      - '@type'
+      - extensible
+    slot_usage:
       '@type':
-        designates_type: true
-        range: curie
-        required: true
         description: >-
           The CURIE of the concrete result class this object instantiates.
           It is required for the reason given for the type designator of
@@ -92,59 +84,47 @@ classes:
           a directly instantiated SOSAObservation does not fix a single result
           type. The range is abstract, so the value shall instantiate a concrete
           subclass.
-      extensible:
-        range: Extensible
-        required: false
-        description: Optional vendor extension container.
 
   SOSAProcedure:
     abstract: true
     class_uri: sosa:Procedure
     description: >-
       Abstract base for a reusable procedure used to produce an observation.
-      A concrete subclass identifies the method; the optional id identifies a
+      A concrete subclass identifies the method; its mandatory id identifies a
       particular procedure shared across observations. This bundle defines no
       concrete subclasses.
-    attributes:
+    slots:
+      - '@type'
+      - id
+    slot_usage:
       '@type':
-        designates_type: true
-        range: curie
-        required: true
         pattern: '^(?!sosa:Procedure$).+'
         description: >-
           The CURIE of the concrete procedure subclass. The pattern prevents
           the JSON Schema generator from accepting the abstract base itself
           when no concrete subclasses are loaded.
       id:
-        range: UUID
-        required: false
-        all_of:
-          - range: UUID
-        description: UUID identifying the reusable procedure, when known.
+        description: Mandatory UUID identifying the reusable procedure.
   SOSAObservableProperty:
     abstract: true
     class_uri: sosa:ObservableProperty
     description: >-
       Abstract base for an observable property of the feature of interest.
-      A concrete subclass identifies the kind of property; its optional id
+      A concrete subclass identifies the kind of property; its mandatory id
       identifies the property itself. This bundle defines no concrete subclasses.
       Its value is what the observation estimates or calculates.
-    attributes:
+    slots:
+      - '@type'
+      - id
+    slot_usage:
       '@type':
-        designates_type: true
-        range: curie
-        required: true
         pattern: '^(?!sosa:ObservableProperty$).+'
         description: >-
           The CURIE of the concrete property subclass. The pattern prevents
           the JSON Schema generator from accepting the abstract base itself
           when no concrete subclasses are loaded.
       id:
-        range: UUID
-        required: false
-        all_of:
-          - range: UUID
-        description: UUID identifying the observable property, when known.
+        description: Mandatory UUID identifying the observable property.
 
   SOSASensor:
     abstract: true
@@ -153,20 +133,17 @@ classes:
       Abstract base for the device, agent or software that made an observation,
       identified by a UUID. A concrete subclass identifies the kind of
       sensor. A sensor may be physical or virtual.
-    attributes:
+    slots:
+      - '@type'
+      - id
+    slot_usage:
       '@type':
-        designates_type: true
-        range: curie
-        required: true
         pattern: '^(?!sosa:Sensor$).+'
         description: >-
           The CURIE of the concrete sensor subclass. The pattern prevents the
           JSON Schema generator from accepting the abstract base itself when
           no concrete subclasses are loaded.
       id:
-        range: UUID
-        identifier: true
-        required: true
         description: UUID identifying the sensor.
 
   SOSAObservation:
