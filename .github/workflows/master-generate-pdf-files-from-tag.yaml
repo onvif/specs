@@ -41,6 +41,15 @@ jobs:
           sudo fc-cache -fv
       - name: Checkout sources
         uses: actions/checkout@v3
+      - name: Configure Node.js for SaxonJS
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install SaxonJS
+        run: npm install --no-save --no-package-lock saxon-js@2.7.0
+      - name: Generate HTML views of WSDL files
+        id: wsdl-html
+        run: node build/generate-wsdl-html.js
       - name: Configure Java
         run: |
           echo "####" ; \
@@ -107,4 +116,12 @@ jobs:
             ${{ github.workspace }}/out/*.pdf
             ${{ github.workspace }}/out/*.pdf.sig
           compression-level: 9
+      - name: "Save generated WSDL HTML files as build artifact"
+        uses: actions/upload-artifact@v4
+        with:
+          name: ONVIF-WSDL-HTML-${{ steps.vars.outputs.source_tag }}
+          path: ${{ steps.wsdl-html.outputs.html_files }}
+          if-no-files-found: error
+          compression-level: 9
+          retention-days: 30
         
