@@ -13,17 +13,29 @@ imports:
 default_prefix: onvif
 default_range: string
 
+slots:
+
+  supportedBy:
+    range: UUID
+    any_of:
+      - range: InformationItem
+    multivalued: true
+    inlined: false
+    required: false
+    description: Identifiers of information items supporting this item.
+
 classes:
 
   InformationItem:
     abstract: true
     description: >-
       Abstract base container for a single unit of information.
-    attributes:
+    slots:
+      - '@type'
+      - id
+      - extensible
+    slot_usage:
       '@type':
-        designates_type: true
-        range: curie
-        required: true
         description: >-
           The CURIE of the concrete class this object instantiates, for example
           onvif:ObservationsCollection or
@@ -58,9 +70,6 @@ classes:
           the reference itself carries only the identifier, as specified for the
           UUID type.
       id:
-        range: UUID
-        identifier: true
-        required: true
         description: >-
           Identifier of the information item. It shall be unique across every
           item the ONVIF Device emits, and shall never be reused.
@@ -74,6 +83,7 @@ classes:
           to it resolve against the same base. JSON-LD processing remains
           optional: an ONVIF Client may equally resolve references by comparing
           identifier strings.
+    attributes:
       confidence:
         range: Likelihood
         required: true
@@ -91,10 +101,6 @@ classes:
         range: Provenance
         required: true
         description: Provenance of the information item.
-      extensible:
-        range: Extensible
-        required: false
-        description: Optional vendor extension container.
 
   InformationEnvelope:
     abstract: false
@@ -102,6 +108,28 @@ classes:
     description: >-
       Optional container that groups one or more information items and may
       carry a single envelope-level signature.
+    slots:
+      - '@type'
+      - id
+    slot_usage:
+      '@type':
+        description: >-
+          The class of the envelope, being the CURIE
+          onvif:InformationEnvelope. The slot is present although the class of
+          this object is never in doubt, because the envelope is the outermost
+          object of a payload and nothing encloses it that could state its
+          class: an ONVIF Client routes what arrives on the strength of what the
+          payload says about itself.
+
+          This is the same slot, and the same obligation, that InformationItem
+          declares for the items inside; see the description there for what the
+          designator does and why a nested object carries it.
+      id:
+        description: >-
+          Identifier of the envelope. It is carried on the wire as a bare UUID
+          string and is the JSON-LD node identifier of the envelope, resolved
+          against the fixed base of the inline context, as described for the
+          identifier of InformationItem.
     attributes:
       '@context':
         range: Any
@@ -131,30 +159,6 @@ classes:
           schema in advance; JSON-LD validation checks that mappings agree with
           the class_uri and slot_uri values of the loaded modules, and that the
           identifier mappings are exactly those specified.
-      '@type':
-        designates_type: true
-        range: curie
-        required: true
-        description: >-
-          The class of the envelope, being the CURIE
-          onvif:InformationEnvelope. The slot is present although the class of
-          this object is never in doubt, because the envelope is the outermost
-          object of a payload and nothing encloses it that could state its
-          class: an ONVIF Client routes what arrives on the strength of what the
-          payload says about itself.
-
-          This is the same slot, and the same obligation, that InformationItem
-          declares for the items inside; see the description there for what the
-          designator does and why a nested object carries it.
-      id:
-        range: UUID
-        identifier: true
-        required: true
-        description: >-
-          Identifier of the envelope. It is carried on the wire as a bare UUID
-          string and is the JSON-LD node identifier of the envelope, resolved
-          against the fixed base of the inline context, as described for the
-          identifier of InformationItem.
       items:
         range: InformationItem
         multivalued: true
@@ -197,19 +201,15 @@ classes:
       Abstract provenance descriptor for an InformationItem. It answers the
       question of who is asserting the information, and is specialised by
       concrete classes describing a particular kind of producer.
-    attributes:
+    slots:
+      - '@type'
+      - extensible
+    slot_usage:
       '@type':
-        designates_type: true
-        range: curie
-        required: true
         description: >-
           The CURIE of the concrete provenance descriptor this object
           instantiates. It is required for the reason given for the type
           designator of InformationItem.
-      extensible:
-        range: Extensible
-        required: false
-        description: Optional vendor extension container.
 
   Location:
     abstract: true
@@ -221,19 +221,15 @@ classes:
       or by its geometry. Either form is introduced as a concrete subclass, by a
       future revision of this specification or by a vendor extension, without
       changing SOSAExtendedFeatureOfInterest.
-    attributes:
+    slots:
+      - '@type'
+      - extensible
+    slot_usage:
       '@type':
-        designates_type: true
-        range: curie
-        required: true
         description: >-
           The CURIE of the concrete spatial descriptor this object
           instantiates. It is required for the reason given for the type
           designator of InformationItem.
-      extensible:
-        range: Extensible
-        required: false
-        description: Optional vendor extension container.
 
   Observation:
     abstract: true
@@ -303,20 +299,16 @@ classes:
       checkable - the measured value, the threshold it was compared against, the
       rule that fixed the threshold - and not a flag repeating that the
       conclusion was reached.
-    attributes:
+    slots:
+      - '@type'
+      - extensible
+    slot_usage:
       '@type':
-        designates_type: true
-        range: curie
-        required: true
         description: >-
           The CURIE of the concrete result class this object instantiates.
           It is required for the reason given for the type designator of
           InformationItem, and for the reason given for the type designator of
           SOSAObservationResult.
-      extensible:
-        range: Extensible
-        required: false
-        description: Optional vendor extension container.
 
   Assessment:
     abstract: true
@@ -337,6 +329,8 @@ classes:
       Because a criterion can change while the data do not, the same supporting
       items may be assessed differently by two Assessments, or by a later
       Assessment of the same kind, without any observation being revised.
+    slots:
+      - supportedBy
     attributes:
       productionTime:
         range: Time
@@ -361,10 +355,8 @@ classes:
           UNCOMMITTED where it is optional. An assessment that refines only
           range and required inherits the prohibition and is a class no payload
           can satisfy.
+    slot_usage:
       supportedBy:
-        range: UUID
-        multivalued: true
-        inlined: false
         required: true
         minimum_cardinality: 1
         description: >-
