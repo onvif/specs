@@ -388,6 +388,333 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 			</xs:element>
 
 			<!--===============================-->
+			<xs:complexType name="StreamingConfiguration">
+				<xs:sequence>
+					<xs:element name="ServerConfiguration" type="tt:ReferenceToken">
+						<xs:annotation>
+							<xs:documentation>The ServerConfiguration token for the streaming configuration to be modified.</xs:documentation>
+						</xs:annotation>
+					</xs:element>
+					<xs:element name="Video" type="tsip:VideoConfiguration" minOccurs="0" maxOccurs="1">
+						<xs:annotation>
+							<xs:documentation>Video configuration used for the SIP sessions.</xs:documentation>
+						</xs:annotation>
+					</xs:element>
+					<xs:element name="Audio" type="tsip:AudioConfiguration" minOccurs="0" maxOccurs="1">
+						<xs:annotation>
+							<xs:documentation>Audio configuration used for the SIP sessions.</xs:documentation>
+						</xs:annotation>
+					</xs:element>
+					<xs:any namespace="##any" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>   <!-- first ONVIF then Vendor -->
+				</xs:sequence>
+			</xs:complexType>
+
+			<xs:simpleType name="Direction">
+				<xs:annotation>
+					<xs:documentation>Direction that media can flow.</xs:documentation>
+				</xs:annotation>
+				<xs:restriction base="xs:string">
+					<xs:enumeration value="Inactive">
+						<xs:annotation>
+							<xs:documentation>Media flow is inactive.</xs:documentation>
+						</xs:annotation>
+					</xs:enumeration>
+					<xs:enumeration value="SendOnly">
+						<xs:annotation>
+							<xs:documentation>Media flow is send only.</xs:documentation>
+						</xs:annotation>
+					</xs:enumeration>
+					<xs:enumeration value="ReceiveOnly">
+						<xs:annotation>
+							<xs:documentation>Media flow is receive only.</xs:documentation>
+						</xs:annotation>
+					</xs:enumeration>
+					<xs:enumeration value="SendReceive">
+						<xs:annotation>
+							<xs:documentation>Media flow is send and receive.</xs:documentation>
+						</xs:annotation>
+					</xs:enumeration>
+				</xs:restriction>
+			</xs:simpleType>
+
+			<xs:complexType name="AudioConfiguration">
+				<xs:annotation>
+					<xs:documentation>Configuration for audio streaming.</xs:documentation>
+				</xs:annotation>
+				<xs:sequence>
+					<xs:element name="Source" type="tsip:AudioSourceConfiguration" minOccurs="0" maxOccurs="1">
+						<xs:annotation>
+							<xs:documentation>Audio source configuration.</xs:documentation>
+						</xs:annotation>
+					</xs:element>
+					<xs:element name="Output" type="tsip:AudioOutputConfiguration" minOccurs="0" maxOccurs="1">
+						<xs:annotation>
+							<xs:documentation>Audio output configuration.</xs:documentation>
+						</xs:annotation>
+					</xs:element>
+					<xs:any namespace="##any" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>
+				</xs:sequence>
+				<xs:attribute name="Direction" type="xs:string">
+					<xs:annotation>
+						<xs:documentation>Direction that media can flow. See tsip:Direction for valid options.</xs:documentation>
+					</xs:annotation>
+				</xs:attribute>
+				<xs:anyAttribute processContents="lax"/>
+			</xs:complexType>
+
+			<xs:complexType name="AudioSourceConfiguration">
+				<xs:annotation>
+					<xs:documentation>Configuration for audio source streaming.</xs:documentation>
+				</xs:annotation>
+				<xs:sequence>
+					<xs:element name="Volume" type="xs:int" minOccurs="0" maxOccurs="1">
+						<xs:annotation>
+							<xs:documentation>Range is defined as [0,100]. This represents a percentage of the maximum volume.</xs:documentation>
+						</xs:annotation>
+					</xs:element>
+					<xs:any namespace="##any" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>
+				</xs:sequence>
+				<xs:anyAttribute processContents="lax"/>
+			</xs:complexType>
+
+			<xs:complexType name="AudioOutputConfiguration">
+				<xs:annotation>
+					<xs:documentation>Configuration for audio output streaming.</xs:documentation>
+				</xs:annotation>
+				<xs:sequence>
+					<xs:element name="Volume" type="xs:int" minOccurs="0" maxOccurs="1">
+						<xs:annotation>
+							<xs:documentation>Range is defined as [0,100]. This represents a percentage of the maximum volume.</xs:documentation>
+						</xs:annotation>
+					</xs:element>
+					<xs:any namespace="##any" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>
+				</xs:sequence>
+				<xs:anyAttribute processContents="lax"/>
+			</xs:complexType>
+
+			<xs:complexType name="VideoConfiguration">
+				<xs:annotation>
+					<xs:documentation>Configuration for video streaming.</xs:documentation>
+				</xs:annotation>
+				<xs:sequence>
+					<xs:element name="Source" type="tsip:VideoSourceConfiguration" minOccurs="0" maxOccurs="1">
+						<xs:annotation>
+							<xs:documentation>Video source configuration.</xs:documentation>
+						</xs:annotation>
+					</xs:element>
+					<xs:any namespace="##any" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>
+				</xs:sequence>
+				<xs:attribute name="Direction" type="xs:string">
+					<xs:annotation>
+						<xs:documentation>Direction that media can flow. See tsip:Direction for valid options.</xs:documentation>
+					</xs:annotation>
+				</xs:attribute>
+				<xs:anyAttribute processContents="lax"/>
+			</xs:complexType>
+
+			<xs:complexType name="VideoSourceConfiguration">
+				<xs:annotation>
+					<xs:documentation>Configuration for video source encoding.</xs:documentation>
+				</xs:annotation>
+				<xs:sequence>
+					<xs:element name="MaxResolution" type="tt:VideoResolution2" minOccurs="0" maxOccurs="1">
+						<xs:annotation>
+							<xs:documentation>Maximum video resolution that the device is allowed to stream.</xs:documentation>
+						</xs:annotation>
+					</xs:element>
+					<xs:element name="MaxRateControl" type="tt:VideoRateControl2" minOccurs="0">
+						<xs:annotation>
+							<xs:documentation>Optional element to configure maximum rate control related parameters.</xs:documentation>
+						</xs:annotation>
+					</xs:element>
+					<xs:any namespace="##any" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>
+				</xs:sequence>
+				<xs:anyAttribute processContents="lax"/>
+			</xs:complexType>
+
+			<xs:complexType name="StreamingConfigurationOptions">
+				<xs:sequence>
+					<xs:element name="Video" type="tsip:VideoOptions" minOccurs="0" maxOccurs="1">
+						<xs:annotation>
+							<xs:documentation>Supported options for the video configurations.</xs:documentation>
+						</xs:annotation>
+					</xs:element>
+					<xs:element name="Audio" type="tsip:AudioOptions" minOccurs="0" maxOccurs="1">
+						<xs:annotation>
+							<xs:documentation>Supported options for the audio configurations.</xs:documentation>
+						</xs:annotation>
+					</xs:element>
+					<xs:any namespace="##any" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>   <!-- first ONVIF then Vendor -->
+				</xs:sequence>
+			</xs:complexType>
+
+			<xs:complexType name="VideoOptions">
+				<xs:annotation>
+					<xs:documentation>Available options for video configuration.</xs:documentation>
+				</xs:annotation>
+				<xs:sequence>
+					<xs:element name="Source" type="tsip:VideoSourceOptions" minOccurs="0" maxOccurs="1">
+						<xs:annotation>
+							<xs:documentation>Options for video source configuration. These options shall be compatible for all supported
+								video encodings.</xs:documentation>
+						</xs:annotation>
+					</xs:element>
+					<xs:any namespace="##any" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>
+				</xs:sequence>
+				<xs:attribute name="Direction" type="tt:StringAttrList">
+					<xs:annotation>
+						<xs:documentation>Direction that media can flow. See tsip:Direction for valid options. Not supported if undefined.</xs:documentation>
+					</xs:annotation>
+				</xs:attribute>
+				<xs:anyAttribute processContents="lax"/>
+			</xs:complexType>
+
+			<xs:complexType name="VideoSourceOptions">
+				<xs:annotation>
+					<xs:documentation>Available options for video source configuration.</xs:documentation>
+				</xs:annotation>
+				<xs:sequence>
+					<xs:element name="ResolutionsAvailable" type="tt:VideoResolution2" maxOccurs="unbounded">
+						<xs:annotation>
+							<xs:documentation>List of supported image sizes.</xs:documentation>
+						</xs:annotation>
+					</xs:element>
+					<xs:element name="BitrateRange" type="tt:IntRange">
+						<xs:annotation>
+							<xs:documentation>Supported range of encoded bitrate in kbps.</xs:documentation>
+						</xs:annotation>
+					</xs:element>
+					<xs:any namespace="##any" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>
+				</xs:sequence>
+				<xs:attribute name="Encoding" type="tt:StringAttrList" use="required">
+					<xs:annotation>
+						<xs:documentation>List of supported video media subtypes for SIP negotiation. For definitions see tt:VideoEncodingMimeNames and <a href="https://www.iana.org/assignments/media-types/media-types.xhtml#video"> IANA Media Types</a>.</xs:documentation>
+					</xs:annotation>
+				</xs:attribute>
+				<xs:attribute name="FrameRatesSupported" type="tt:FloatList">
+					<xs:annotation>
+						<xs:documentation>List of supported target frame rates in fps (frames per second). The list shall be sorted with highest values first.</xs:documentation>
+					</xs:annotation>
+				</xs:attribute>
+				<xs:attribute name="ConstantBitRateSupported" type="xs:boolean">
+					<xs:annotation>
+						<xs:documentation>Signal whether enforcing constant bitrate is supported.</xs:documentation>
+					</xs:annotation>
+				</xs:attribute>
+				<xs:attribute name="AverageBitRateSupported" type="xs:boolean">
+					<xs:annotation>
+						<xs:documentation>Signal whether enforcing average bitrate is supported.</xs:documentation>
+					</xs:annotation>
+				</xs:attribute>
+				<xs:anyAttribute processContents="lax"/>
+			</xs:complexType>
+
+			<xs:complexType name="AudioOptions">
+				<xs:annotation>
+					<xs:documentation>Available options for audio source configuration.</xs:documentation>
+				</xs:annotation>
+				<xs:sequence>
+					<xs:element name="AudioSource" type="tsip:AudioSourceOptions" minOccurs="0" maxOccurs="1">
+						<xs:annotation>
+							<xs:documentation>Options for the audio source configuration.</xs:documentation>
+						</xs:annotation>
+					</xs:element>
+					<xs:element name="AudioOutput" type="tsip:AudioOutputOptions" minOccurs="0" maxOccurs="1">
+						<xs:annotation>
+							<xs:documentation>Options for the audio output configuration.</xs:documentation>
+						</xs:annotation>
+					</xs:element>
+				</xs:sequence>
+			</xs:complexType>
+
+			<xs:complexType name="AudioSourceOptions">
+				<xs:annotation>
+					<xs:documentation>Available options for audio source configuration.</xs:documentation>
+				</xs:annotation>
+				<xs:sequence>
+					<xs:any namespace="##any" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>
+				</xs:sequence>
+				<xs:attribute name="VolumeSupported" type="xs:boolean">
+					<xs:annotation>
+						<xs:documentation>Signal whether volume configuration is supported.</xs:documentation>
+					</xs:annotation>
+				</xs:attribute>
+				<xs:anyAttribute processContents="lax"/>
+			</xs:complexType>
+
+			<xs:complexType name="AudioOutputOptions">
+				<xs:annotation>
+					<xs:documentation>Available options for audio output configuration.</xs:documentation>
+				</xs:annotation>
+				<xs:sequence>
+					<xs:any namespace="##any" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>
+				</xs:sequence>
+				<xs:attribute name="VolumeSupported" type="xs:boolean">
+					<xs:annotation>
+						<xs:documentation>Signal whether volume configuration is supported.</xs:documentation>
+					</xs:annotation>
+				</xs:attribute>
+				<xs:anyAttribute processContents="lax"/>
+			</xs:complexType>
+
+			<!--===============================-->
+			<xs:element name="GetStreamingConfigurations">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="ServerConfiguration" type="tt:ReferenceToken" minOccurs="0">
+							<xs:annotation>
+								<xs:documentation>The matching ServerConfiguration token for the streaming configuration.</xs:documentation>
+							</xs:annotation>
+						</xs:element>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="GetStreamingConfigurationsResponse">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="StreamingConfiguration" type="tsip:StreamingConfiguration" minOccurs="0" maxOccurs="unbounded">
+							<xs:annotation>
+								<xs:documentation>The current SIP streaming configuration of the device.</xs:documentation>
+							</xs:annotation>
+						</xs:element>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<!--===============================-->
+			<xs:element name="SetStreamingConfiguration">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="StreamingConfiguration" type="tsip:StreamingConfiguration" minOccurs="1" maxOccurs="1">
+							<xs:annotation>
+								<xs:documentation>The SIP streaming configuration to set on the device.</xs:documentation>
+							</xs:annotation>
+						</xs:element>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="SetStreamingConfigurationResponse">
+				<xs:complexType>
+					<xs:sequence/>
+				</xs:complexType>
+			</xs:element>
+			<!--===============================-->
+			<xs:element name="GetStreamingConfigurationOptions">
+				<xs:complexType>
+					<xs:sequence/>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="GetStreamingConfigurationOptionsResponse">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="StreamingConfigurationOptions" type="tsip:StreamingConfigurationOptions" minOccurs="1" maxOccurs="1">
+							<xs:annotation>
+								<xs:documentation>The supported options for SIP streaming configuration.</xs:documentation>
+							</xs:annotation>
+						</xs:element>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<!--===============================-->
 		</xs:schema>
 	</wsdl:types>
 	<wsdl:message name="GetServiceCapabilitiesRequest">
@@ -444,6 +771,24 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 	<wsdl:message name="SetCallConfigurationResponse">
 		<wsdl:part name="parameters" element="tsip:SetCallConfigurationResponse"/>
 	</wsdl:message>
+	<wsdl:message name="GetStreamingConfigurationsRequest">
+		<wsdl:part name="parameters" element="tsip:GetStreamingConfigurations"/>
+	</wsdl:message>
+	<wsdl:message name="GetStreamingConfigurationsResponse">
+		<wsdl:part name="parameters" element="tsip:GetStreamingConfigurationsResponse"/>
+	</wsdl:message>
+	<wsdl:message name="SetStreamingConfigurationRequest">
+		<wsdl:part name="parameters" element="tsip:SetStreamingConfiguration"/>
+	</wsdl:message>
+	<wsdl:message name="SetStreamingConfigurationResponse">
+		<wsdl:part name="parameters" element="tsip:SetStreamingConfigurationResponse"/>
+	</wsdl:message>
+	<wsdl:message name="GetStreamingConfigurationOptionsRequest">
+		<wsdl:part name="parameters" element="tsip:GetStreamingConfigurationOptions"/>
+	</wsdl:message>
+	<wsdl:message name="GetStreamingConfigurationOptionsResponse">
+		<wsdl:part name="parameters" element="tsip:GetStreamingConfigurationOptionsResponse"/>
+	</wsdl:message>
 	<wsdl:portType name="SipPort">
 		<wsdl:operation name="GetServiceCapabilities">
 			<wsdl:documentation>Returns the capabilities of the SIP service. The result is returned in a typed answer.</wsdl:documentation>
@@ -491,6 +836,21 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 			<wsdl:documentation>This operation sets the call configuration of the device.</wsdl:documentation>
 			<wsdl:input message="tsip:SetCallConfigurationRequest"/>
 			<wsdl:output message="tsip:SetCallConfigurationResponse"/>
+		</wsdl:operation>
+		<wsdl:operation name="GetStreamingConfigurations">
+			<wsdl:documentation>This operation gets the SIP streaming configurations of the device.</wsdl:documentation>
+			<wsdl:input message="tsip:GetStreamingConfigurationsRequest"/>
+			<wsdl:output message="tsip:GetStreamingConfigurationsResponse"/>
+		</wsdl:operation>
+		<wsdl:operation name="SetStreamingConfiguration">
+			<wsdl:documentation>This operation sets the SIP streaming configuration of the device.</wsdl:documentation>
+			<wsdl:input message="tsip:SetStreamingConfigurationRequest"/>
+			<wsdl:output message="tsip:SetStreamingConfigurationResponse"/>
+		</wsdl:operation>
+		<wsdl:operation name="GetStreamingConfigurationOptions">
+			<wsdl:documentation>This operation gets the supported options for SIP streaming configuration of the device.</wsdl:documentation>
+			<wsdl:input message="tsip:GetStreamingConfigurationOptionsRequest"/>
+			<wsdl:output message="tsip:GetStreamingConfigurationOptionsResponse"/>
 		</wsdl:operation>
 	</wsdl:portType>
 	<wsdl:binding name="SipBinding" type="tsip:SipPort">
@@ -569,6 +929,33 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 		</wsdl:operation>
 		<wsdl:operation name="SetCallConfiguration">
 			<soap:operation soapAction="http://www.onvif.org/ver10/sip/wsdl/SetCallConfiguration"/>
+			<wsdl:input>
+				<soap:body use="literal"/>
+			</wsdl:input>
+			<wsdl:output>
+				<soap:body use="literal"/>
+			</wsdl:output>
+		</wsdl:operation>
+		<wsdl:operation name="GetStreamingConfigurations">
+			<soap:operation soapAction="http://www.onvif.org/ver10/sip/wsdl/GetStreamingConfigurations"/>
+			<wsdl:input>
+				<soap:body use="literal"/>
+			</wsdl:input>
+			<wsdl:output>
+				<soap:body use="literal"/>
+			</wsdl:output>
+		</wsdl:operation>
+		<wsdl:operation name="SetStreamingConfiguration">
+			<soap:operation soapAction="http://www.onvif.org/ver10/sip/wsdl/SetStreamingConfiguration"/>
+			<wsdl:input>
+				<soap:body use="literal"/>
+			</wsdl:input>
+			<wsdl:output>
+				<soap:body use="literal"/>
+			</wsdl:output>
+		</wsdl:operation>
+		<wsdl:operation name="GetStreamingConfigurationOptions">
+			<soap:operation soapAction="http://www.onvif.org/ver10/sip/wsdl/GetStreamingConfigurationOptions"/>
 			<wsdl:input>
 				<soap:body use="literal"/>
 			</wsdl:input>

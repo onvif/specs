@@ -649,6 +649,171 @@
         </variablelist>
       </section>
     </section>
+    <section xml:id="_Toc_StreamingConfiguration">
+      <title>SIP Streaming Configuration</title>
+      <para>
+        The device shall support a SIP streaming configuration per server configuration. It defines the media settings
+        for incoming and outgoing SIP calls. The device shall provide the configuration for each media type it supports
+        for SIP streaming. These settings are specific to SIP and are separate from the Media service configurations.
+      </para>
+      <para>The SIP streaming configuration consists of the following fields:</para>
+      <variablelist>
+        <varlistentry>
+          <term>ServerConfiguration</term>
+          <listitem><para>The token of the server configuration associated with these streaming settings.</para></listitem>
+        </varlistentry>
+        <varlistentry>
+          <term>Video</term>
+          <listitem>
+            <para>Optional. The <literal>tsip:VideoConfiguration</literal> can contain a <literal>Source</literal>
+              of type <literal>tsip:VideoSourceConfiguration</literal>. The source can specify
+              <literal>MaxResolution</literal> (<literal>tt:VideoResolution2</literal>), the largest video resolution
+              the device may send, and <literal>MaxRateControl</literal> (<literal>tt:VideoRateControl2</literal>),
+              the rate-control settings for outgoing video. Both fields are optional.</para>
+          </listitem>
+        </varlistentry>
+        <varlistentry>
+          <term>Audio</term>
+          <listitem>
+            <para>Optional. In <literal>tsip:AudioConfiguration</literal>, <literal>Source</literal>
+              (<literal>tsip:AudioSourceConfiguration</literal>) configures audio sent from the device to the client.
+              <literal>Output</literal> (<literal>tsip:AudioOutputConfiguration</literal>) configures playback on the
+              device of audio sent from the client to the device. Both elements are optional. Each can specify an
+              optional integer <literal>Volume</literal> from 0 to 100 inclusive, as a percentage of the maximum volume.</para>
+          </listitem>
+        </varlistentry>
+      </variablelist>
+      <para>Both <literal>Video</literal> and <literal>Audio</literal> have an optional <literal>Direction</literal>
+        attribute. The <literal>tsip:Direction</literal> values are relative to the device:
+        <literal>Inactive</literal> (neither send nor receive), <literal>SendOnly</literal>,
+        <literal>ReceiveOnly</literal>, and <literal>SendReceive</literal>.</para>
+      <section xml:id="_Toc_GetStreamingConfigurations">
+        <title>GetStreamingConfigurations</title>
+        <para>This operation gets the SIP streaming configurations of the device.</para>
+        <variablelist role="op">
+          <varlistentry>
+            <term>request</term>
+            <listitem>
+              <para role="param">ServerConfiguration - optional [tt:ReferenceToken]</para>
+              <para role="text">When supplied, limits the response to the streaming configuration
+                associated with this server configuration token.</para>
+            </listitem>
+          </varlistentry>
+          <varlistentry>
+            <term>response</term>
+            <listitem>
+              <para role="param">StreamingConfiguration - optional, unbounded [tsip:StreamingConfiguration]</para>
+              <para role="text">The current SIP streaming configurations matching the request.</para>
+            </listitem>
+          </varlistentry>
+          <varlistentry>
+            <term>faults</term>
+            <listitem>
+              <para role="param">env:Sender - ter:InvalidArgVal - ter:InvalidServerConfigurationToken</para>
+              <para role="text">The ServerConfiguration token does not reference an existing server configuration.</para>
+            </listitem>
+          </varlistentry>
+          <varlistentry>
+            <term>access class</term>
+            <listitem>
+              <para role="access">READ_MEDIA</para>
+            </listitem>
+          </varlistentry>
+        </variablelist>
+      </section>
+      <section xml:id="_Toc_SetStreamingConfiguration">
+        <title>SetStreamingConfiguration</title>
+        <para>This operation sets the SIP streaming configuration of the device.</para>
+        <variablelist role="op">
+          <varlistentry>
+            <term>request</term>
+            <listitem>
+              <para role="param">StreamingConfiguration [tsip:StreamingConfiguration]</para>
+              <para role="text">The SIP streaming configuration to set on the device.</para>
+            </listitem>
+          </varlistentry>
+          <varlistentry>
+            <term>response</term>
+            <listitem>
+              <para role="text">This is an empty message.</para>
+            </listitem>
+          </varlistentry>
+          <varlistentry>
+            <term>faults</term>
+            <listitem>
+              <para role="param">env:Sender - ter:InvalidArgVal - ter:InvalidServerConfigurationToken</para>
+              <para role="text">The ServerConfiguration token does not reference an existing server configuration.</para>
+            </listitem>
+          </varlistentry>
+          <varlistentry>
+            <term>access class</term>
+            <listitem>
+              <para role="access">ACTUATE</para>
+            </listitem>
+          </varlistentry>
+        </variablelist>
+      </section>
+      <section xml:id="_Toc_GetStreamingConfigurationOptions">
+        <title>GetStreamingConfigurationOptions</title>
+        <para>This operation gets the supported options for SIP streaming configuration of the device.</para>
+        <para>The response can contain <literal>Video</literal> and <literal>Audio</literal> options:</para>
+        <variablelist>
+          <varlistentry>
+            <term>Video</term>
+            <listitem>
+              <para><literal>tsip:VideoOptions</literal> lists the supported media directions in its optional
+                <literal>Direction</literal> attribute. If the attribute is omitted, video direction configuration
+                is not supported.</para>
+              <para>When present, <literal>Source</literal> (<literal>tsip:VideoSourceOptions</literal>) provides options
+                that apply to all supported video encodings. It includes one or more <literal>ResolutionsAvailable</literal>
+                entries, a <literal>BitrateRange</literal> in kbps, and a required <literal>Encoding</literal> attribute
+                listing the video media subtypes supported for SIP negotiation. The optional
+                <literal>FrameRatesSupported</literal> attribute lists target frame rates in fps, highest first.
+                The optional Boolean attributes <literal>ConstantBitRateSupported</literal> and
+                <literal>AverageBitRateSupported</literal> indicate whether the device can enforce the corresponding
+                bitrate mode.</para>
+            </listitem>
+          </varlistentry>
+          <varlistentry>
+            <term>Audio</term>
+            <listitem>
+              <para><literal>tsip:AudioOptions</literal> can contain <literal>AudioSource</literal>
+                (<literal>tsip:AudioSourceOptions</literal>) for audio the device sends to the client and
+                <literal>AudioOutput</literal> (<literal>tsip:AudioOutputOptions</literal>) for audio the device
+                receives from the client and plays back. Each has an optional Boolean <literal>VolumeSupported</literal>
+                attribute that indicates whether the volume for that audio path can be configured.</para>
+            </listitem>
+          </varlistentry>
+        </variablelist>
+        <variablelist role="op">
+          <varlistentry>
+            <term>request</term>
+            <listitem>
+              <para role="text">This is an empty message.</para>
+            </listitem>
+          </varlistentry>
+          <varlistentry>
+            <term>response</term>
+            <listitem>
+              <para role="param">StreamingConfigurationOptions [tsip:StreamingConfigurationOptions]</para>
+              <para role="text">The supported options for SIP streaming configuration.</para>
+            </listitem>
+          </varlistentry>
+          <varlistentry>
+            <term>faults</term>
+            <listitem>
+              <para role="text">No command specific faults defined.</para>
+            </listitem>
+          </varlistentry>
+          <varlistentry>
+            <term>access class</term>
+            <listitem>
+              <para role="access">READ_MEDIA</para>
+            </listitem>
+          </varlistentry>
+        </variablelist>
+      </section>
+    </section>
   </chapter>
   <appendix role="revhistory">
     <title>Revision History</title>
