@@ -38,6 +38,11 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 						<xs:documentation>Indicates the maximum number of TURN servers supported per server configurations.</xs:documentation>
 					</xs:annotation>
 				</xs:attribute>
+				<xs:attribute name="CallButtons" type="xs:boolean" use="required">
+					<xs:annotation>
+						<xs:documentation>Indicates if the device supports call buttons.</xs:documentation>
+					</xs:annotation>
+				</xs:attribute>
 				<xs:attribute name="IceCandidates" type="xs:boolean" use="required">
 					<xs:annotation>
 						<xs:documentation>Indicates if the device supports ICE candidates within SDP offers.</xs:documentation>
@@ -388,6 +393,136 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 			</xs:element>
 
 			<!--===============================-->
+			<xs:complexType name="ButtonDescription">
+				<xs:sequence>
+					<xs:element name="ButtonId" type="tt:ReferenceToken">
+						<xs:annotation>
+							<xs:documentation>A button id as a reference token.</xs:documentation>
+						</xs:annotation>
+					</xs:element>
+					<xs:element name="Description" type="xs:string">
+						<xs:annotation>
+							<xs:documentation>A button's description.</xs:documentation>
+						</xs:annotation>
+					</xs:element>
+					<xs:any namespace="##any" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>   <!-- first ONVIF then Vendor -->
+				</xs:sequence>
+				<xs:anyAttribute processContents="lax"/>
+			</xs:complexType>
+			<xs:complexType name="CallButtonOptions">
+				<xs:sequence>
+					<xs:element name="Physical" type="tsip:ButtonDescription" minOccurs="0" maxOccurs="unbounded">
+						<xs:annotation>
+							<xs:documentation>List of physical button ids.</xs:documentation>
+						</xs:annotation>
+					</xs:element>
+					<xs:element name="DigitalInput" type="tsip:ButtonDescription" minOccurs="0" maxOccurs="unbounded">
+						<xs:annotation>
+							<xs:documentation>List of digital input button ids.</xs:documentation>
+						</xs:annotation>
+					</xs:element>
+					<xs:element name="Virtual" type="tsip:ButtonDescription" minOccurs="0" maxOccurs="unbounded">
+						<xs:annotation>
+							<xs:documentation>List of virtual button ids. Example for a touchscreen interface.</xs:documentation>
+						</xs:annotation>
+					</xs:element>
+					<xs:any namespace="##any" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>   <!-- first ONVIF then Vendor -->
+				</xs:sequence>
+				<xs:anyAttribute processContents="lax"/>
+			</xs:complexType>
+
+			<xs:element name="GetCallButtonOptions">
+				<xs:complexType>
+					<xs:sequence/>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="GetCallButtonOptionsResponse" type="tsip:CallButtonOptions"/>
+			
+			<xs:complexType name="CallButton">
+				<xs:sequence>
+					<xs:element name="ButtonId" type="tt:ReferenceToken" minOccurs="1">
+						<xs:annotation>
+							<xs:documentation>The button's reference token.</xs:documentation>
+						</xs:annotation>
+					</xs:element>
+					<xs:element name="Name" type="xs:string" minOccurs="1">
+						<xs:annotation>
+							<xs:documentation>Display name of the call recipient.</xs:documentation>
+						</xs:annotation>
+					</xs:element>
+					<xs:element name="UserId" type="xs:string" minOccurs="1">
+						<xs:annotation>
+							<xs:documentation>The user info/extension of the Address of Record (AoR) in SIP, identifying the recipient on the registrar.</xs:documentation>
+						</xs:annotation>
+					</xs:element>
+					<xs:any namespace="##any" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>   <!-- first ONVIF then Vendor -->
+				</xs:sequence>
+				<xs:attribute name="Enabled" type="xs:boolean" use="optional" default="true">
+					<xs:annotation>
+						<xs:documentation>Boolean flag indicating whether this button is enabled or not.</xs:documentation>
+					</xs:annotation>
+				</xs:attribute>
+				<xs:anyAttribute processContents="lax"/>
+			</xs:complexType>
+
+			<xs:complexType name="ButtonConfiguration">
+				<xs:sequence>
+					<xs:element name="ServerConfiguration" type="tt:ReferenceToken">
+						<xs:annotation>
+							<xs:documentation>Token of the server configuration.</xs:documentation>
+						</xs:annotation>
+					</xs:element>
+					<xs:element name="Button" minOccurs="0" maxOccurs="unbounded" type="tsip:CallButton">
+						<xs:annotation>
+							<xs:documentation>List of configured call buttons for the matching server configuration.</xs:documentation>
+						</xs:annotation>
+					</xs:element>
+					<xs:any namespace="##any" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>   <!-- first ONVIF then Vendor -->
+				</xs:sequence>
+				<xs:anyAttribute processContents="lax"/>
+			</xs:complexType>
+
+			<xs:element name="GetCallButtons">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="ServerConfiguration" type="tt:ReferenceToken" minOccurs="0" maxOccurs="1">
+							<xs:annotation>
+								<xs:documentation>The matching ServerConfiguration token for the button configuration.</xs:documentation>
+							</xs:annotation>
+						</xs:element>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="GetCallButtonsResponse">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="ButtonConfiguration" type="tsip:ButtonConfiguration" minOccurs="0" maxOccurs="unbounded">
+							<xs:annotation>
+								<xs:documentation>A button configuration of the device.</xs:documentation>
+							</xs:annotation>
+						</xs:element>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+
+			<xs:element name="SetCallButtons">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="ButtonConfiguration" type="tsip:ButtonConfiguration">
+							<xs:annotation>
+								<xs:documentation>The button configuration to set on the device.</xs:documentation>
+							</xs:annotation>
+						</xs:element>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="SetCallButtonsResponse">
+				<xs:complexType>
+					<xs:sequence/>
+				</xs:complexType>
+			</xs:element>
+
+			<!--===============================-->
 		</xs:schema>
 	</wsdl:types>
 	<wsdl:message name="GetServiceCapabilitiesRequest">
@@ -444,6 +579,24 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 	<wsdl:message name="SetCallConfigurationResponse">
 		<wsdl:part name="parameters" element="tsip:SetCallConfigurationResponse"/>
 	</wsdl:message>
+	<wsdl:message name="GetCallButtonsRequest">
+		<wsdl:part name="parameters" element="tsip:GetCallButtons"/>
+	</wsdl:message>
+	<wsdl:message name="GetCallButtonsResponse">
+		<wsdl:part name="parameters" element="tsip:GetCallButtonsResponse"/>
+	</wsdl:message>
+	<wsdl:message name="SetCallButtonsRequest">
+		<wsdl:part name="parameters" element="tsip:SetCallButtons"/>
+	</wsdl:message>
+	<wsdl:message name="SetCallButtonsResponse">
+		<wsdl:part name="parameters" element="tsip:SetCallButtonsResponse"/>
+	</wsdl:message>
+	<wsdl:message name="GetCallButtonOptionsRequest">
+		<wsdl:part name="parameters" element="tsip:GetCallButtonOptions"/>
+	</wsdl:message>
+	<wsdl:message name="GetCallButtonOptionsResponse">
+		<wsdl:part name="parameters" element="tsip:GetCallButtonOptionsResponse"/>
+	</wsdl:message>
 	<wsdl:portType name="SipPort">
 		<wsdl:operation name="GetServiceCapabilities">
 			<wsdl:documentation>Returns the capabilities of the SIP service. The result is returned in a typed answer.</wsdl:documentation>
@@ -491,6 +644,30 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 			<wsdl:documentation>This operation sets the call configuration of the device.</wsdl:documentation>
 			<wsdl:input message="tsip:SetCallConfigurationRequest"/>
 			<wsdl:output message="tsip:SetCallConfigurationResponse"/>
+		</wsdl:operation>
+		<wsdl:operation name="GetCallButtons">
+			<wsdl:documentation>
+				This operation gets the call button configurations of the device.
+				This method is optional. It shall be available if the CallButtons capability is TRUE.
+			</wsdl:documentation>
+			<wsdl:input message="tsip:GetCallButtonsRequest"/>
+			<wsdl:output message="tsip:GetCallButtonsResponse"/>
+		</wsdl:operation>
+		<wsdl:operation name="SetCallButtons">
+			<wsdl:documentation>
+				This operation sets the call button configuration of the device.
+				This method is optional. It shall be available if the CallButtons capability is TRUE.
+			</wsdl:documentation>
+			<wsdl:input message="tsip:SetCallButtonsRequest"/>
+			<wsdl:output message="tsip:SetCallButtonsResponse"/>
+		</wsdl:operation>
+		<wsdl:operation name="GetCallButtonOptions">
+			<wsdl:documentation>
+				This operation gets the list of supported physical, digital input and virtual call button identifiers of the device.
+				This method is optional. It shall be available if the CallButtons capability is TRUE.
+			</wsdl:documentation>
+			<wsdl:input message="tsip:GetCallButtonOptionsRequest"/>
+			<wsdl:output message="tsip:GetCallButtonOptionsResponse"/>
 		</wsdl:operation>
 	</wsdl:portType>
 	<wsdl:binding name="SipBinding" type="tsip:SipPort">
@@ -569,6 +746,33 @@ IN NO EVENT WILL THE CORPORATION OR ITS MEMBERS OR THEIR AFFILIATES BE LIABLE FO
 		</wsdl:operation>
 		<wsdl:operation name="SetCallConfiguration">
 			<soap:operation soapAction="http://www.onvif.org/ver10/sip/wsdl/SetCallConfiguration"/>
+			<wsdl:input>
+				<soap:body use="literal"/>
+			</wsdl:input>
+			<wsdl:output>
+				<soap:body use="literal"/>
+			</wsdl:output>
+		</wsdl:operation>
+		<wsdl:operation name="GetCallButtons">
+			<soap:operation soapAction="http://www.onvif.org/ver10/sip/wsdl/GetCallButtons"/>
+			<wsdl:input>
+				<soap:body use="literal"/>
+			</wsdl:input>
+			<wsdl:output>
+				<soap:body use="literal"/>
+			</wsdl:output>
+		</wsdl:operation>
+		<wsdl:operation name="SetCallButtons">
+			<soap:operation soapAction="http://www.onvif.org/ver10/sip/wsdl/SetCallButtons"/>
+			<wsdl:input>
+				<soap:body use="literal"/>
+			</wsdl:input>
+			<wsdl:output>
+				<soap:body use="literal"/>
+			</wsdl:output>
+		</wsdl:operation>
+		<wsdl:operation name="GetCallButtonOptions">
+			<soap:operation soapAction="http://www.onvif.org/ver10/sip/wsdl/GetCallButtonOptions"/>
 			<wsdl:input>
 				<soap:body use="literal"/>
 			</wsdl:input>

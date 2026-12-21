@@ -285,6 +285,14 @@
                 <para>Indicates the maximum number of TURN servers supported per server configuration.</para>
               </entry>
             </row>
+            <row>
+              <entry>
+                <para>CallButtons</para>
+              </entry>
+              <entry>
+                <para>Indicates if the device supports call buttons.</para>
+              </entry>
+            </row>
           </tbody>
         </tgroup>
       </table>
@@ -644,6 +652,152 @@
             <term>access class</term>
             <listitem>
               <para role="access">WRITE_SYSTEM</para>
+            </listitem>
+          </varlistentry>
+        </variablelist>
+      </section>
+    </section>
+    <section xml:id="_Toc_CallButtons">
+      <title>Call Buttons</title>
+      <para>A device indicating the CallButtons SIP capability shall support the GetCallButtons, SetCallButtons and GetCallButtonOptions commands. 
+        Shall contain 1 button configuration per ServerConfiguration.</para>
+      <para>A call button consists of the following fields:</para>
+      <variablelist>
+        <varlistentry>
+          <term>ButtonId</term>
+          <listitem><para>The button's reference token.</para></listitem>
+        </varlistentry>
+        <varlistentry>
+          <term>Name</term>
+          <listitem><para>Display name of the call recipient.</para></listitem>
+        </varlistentry>
+        <varlistentry>
+          <term>UserId</term>
+          <listitem><para>The user info/extension of the Address of Record (AoR) in SIP, identifying the recipient on the registrar.</para></listitem>
+        </varlistentry>
+        <varlistentry>
+          <term>Enabled</term>
+          <listitem><para>Optional attribute indicating whether this button is enabled or not. Defaults to true.</para></listitem>
+        </varlistentry>
+      </variablelist>
+      <section xml:id="_Toc_GetCallButtons">
+        <title>GetCallButtons</title>
+        <para>
+          This operation gets the call button configurations of the device.
+          This method is optional. It shall be available if the CallButtons capability is TRUE.
+        </para>
+        <variablelist role="op">
+          <varlistentry>
+            <term>request</term>
+            <listitem>
+              <para role="param">ServerConfiguration - optional [tt:ReferenceToken]</para>
+              <para role="text">The matching ServerConfiguration token for the button configuration.</para>
+            </listitem>
+          </varlistentry>
+          <varlistentry>
+            <term>response</term>
+            <listitem>
+              <para role="param">ButtonConfiguration - unbounded [tsip:ButtonConfiguration]</para>
+              <para role="text">A button configuration of the device.</para>
+            </listitem>
+          </varlistentry>
+          <varlistentry>
+            <term>faults</term>
+            <listitem>
+              <para role="param">env:Sender - ter:InvalidArgVal - ter:InvalidServerConfigurationToken</para>
+              <para role="text">The ServerConfiguration token does not reference an existing server configuration.</para>
+              <para role="param">env:Receiver - ter:ActionNotSupported - ter:NotImplemented</para>
+              <para role="text">This optional method is not implemented.</para>
+            </listitem>
+          </varlistentry>
+          <varlistentry>
+            <term>access class</term>
+            <listitem>
+              <para role="access">READ_SYSTEM</para>
+            </listitem>
+          </varlistentry>
+        </variablelist>
+      </section>
+      <section xml:id="_Toc_SetCallButtons">
+        <title>SetCallButtons</title>
+        <para>
+          This operation sets the call button configuration of the device.
+          This method is optional. It shall be available if the CallButtons capability is TRUE.
+          The device may allow the same button ID to be referenced by multiple server configurations at the same time. 
+          In such scenarios, behavior of how user IDs are called is up to the device implementation.
+          For example, does the device call user IDs all at once or sequentially.
+          If the device does not allow the same button ID to be referenced by multiple server configurations, it shall return a ConfigurationConflict fault.
+        </para>
+        <variablelist role="op">
+          <varlistentry>
+            <term>request</term>
+            <listitem>
+              <para role="param">ButtonConfiguration [tsip:ButtonConfiguration]</para>
+              <para role="text">The button configuration to set on the device.</para>
+            </listitem>
+          </varlistentry>
+          <varlistentry>
+            <term>response</term>
+            <listitem>
+              <para role="text">This is an empty message.</para>
+            </listitem>
+          </varlistentry>
+          <varlistentry>
+            <term>faults</term>
+            <listitem>
+              <para role="param">env:Sender - ter:InvalidArgVal - ter:InvalidServerConfigurationToken</para>
+              <para role="text">The ServerConfiguration token does not reference an existing server configuration.</para>
+              <para role="param">env:Sender - ter:InvalidArgVal - ter:InvalidButtonId</para>
+              <para role="text">The ButtonId does not reference a supported physical, digital input or virtual button.</para>
+              <para role="param">env:Sender - ter:OperationProhibited - ter:ConfigurationConflict</para>
+              <para role="text">One or more button IDs are already used by another server configuration.</para>
+              <para role="param">env:Receiver - ter:ActionNotSupported - ter:NotImplemented</para>
+              <para role="text">This optional method is not implemented.</para>
+            </listitem>
+          </varlistentry>
+          <varlistentry>
+            <term>access class</term>
+            <listitem>
+              <para role="access">WRITE_SYSTEM</para>
+            </listitem>
+          </varlistentry>
+        </variablelist>
+      </section>
+      <section xml:id="_Toc_GetCallButtonOptions">
+        <title>GetCallButtonOptions</title>
+        <para>
+          This operation gets the list of supported physical, digital inputs and virtual call button identifiers of the device.
+          This method is optional. It shall be available if the CallButtons capability is TRUE.
+        </para>
+        <variablelist role="op">
+          <varlistentry>
+            <term>request</term>
+            <listitem>
+              <para role="text">This is an empty message.</para>
+            </listitem>
+          </varlistentry>
+          <varlistentry>
+            <term>response</term>
+            <listitem>
+              <para role="param">Physical - unbounded [tsip:ButtonDescription]</para>
+              <para role="text">List of physical button ids.</para>
+              <para role="param">DigitalInput - unbounded [tsip:ButtonDescription]</para>
+              <para role="text">List of digital input button ids.</para>
+              <para role="param">Virtual - unbounded [tsip:ButtonDescription]</para>
+              <para role="text">List of virtual button ids. Example for a touchscreen interface.</para>
+            </listitem>
+          </varlistentry>
+          <varlistentry>
+            <term>faults</term>
+            <listitem>
+              <para role="param">env:Receiver - ter:ActionNotSupported - ter:NotImplemented</para>
+              <para role="text">This optional method is not implemented.</para>
+            </listitem>
+          </varlistentry>
+          <varlistentry>
+            <term>access class</term>
+            <listitem>
+              <para role="access">READ_SYSTEM</para>
             </listitem>
           </varlistentry>
         </variablelist>
