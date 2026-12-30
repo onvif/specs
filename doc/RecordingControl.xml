@@ -257,7 +257,8 @@
         <author>
           <personname>Ottavio Campana, Sujith Raman</personname>
         </author>
-        <revremark>ONVIF Specification Legal Disclaimer Update. Various clarifications.</revremark>
+        <revremark>ONVIF Specification Legal Disclaimer Update. Various clarifications. Add optional
+          ML-KEM support for asymmetric encryption.</revremark>
       </revision>
     </revhistory>
   </info>
@@ -278,6 +279,7 @@
     <para role="reference">RFC 5234 — Augmented BNF for Syntax Specifications: ABNF &lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://www.ietf.org/rfc/rfc5234.txt" />&gt;</para>
     <para role="reference">RFC 6381 — The 'Codecs' and 'Profiles' Parameters for "Bucket" Media Types &lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://www.ietf.org/rfc/rfc6381.txt" />&gt;</para>
     <para role="reference">RFC 9180 — Hybrid Public Key Encryption (HPKE) &lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://www.rfc-editor.org/rfc/rfc9180.html" />&gt;</para>
+    <para role="reference">ONVIF Security Baseline Specification &lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.onvif.org/specs/srv/security/ONVIF-Security-Baseline-Spec.pdf"></link>&gt;</para>
     <para role="reference">ONVIF Core Specification &lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.onvif.org/specs/core/ONVIF-Core-Specification.pdf"></link>&gt;</para>
     <para role="reference">ONVIF Schedule Service Specification &lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://www.onvif.org/specs/srv/sched/ONVIF-Scheduler-Service-Spec.pdf"></link>&gt; </para>
     <para role="reference">W3C "cenc" Initialization Data Format &lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://www.w3.org/TR/2016/NOTE-eme-initdata-cenc-20160915/"></link>&gt; </para>
@@ -1800,6 +1802,15 @@
           </listitem>
         </varlistentry>
         <varlistentry>
+          <term>MLKEMParameterSets</term>
+          <listitem>
+            <para>List of ML-KEM parameter sets supported for asymmetric encryption, e.g. 'ML-KEM-768
+              ML-KEM-1024'. If absent, ML-KEM is not supported.</para>
+            <para>If present, AsymmetricEncryptionSupported shall be true and the list shall contain at
+              least the parameter sets required by the [ONVIF Security Baseline Specification].</para>
+          </listitem>
+        </varlistentry>
+        <varlistentry>
           <term>OnboardStorage</term>
           <listitem>
             <para>Indicates if the device supports recording to onboard storage, default value is
@@ -2554,7 +2565,7 @@ aligned(8) class AsymmetricKeySystemHeaderBox extends FullBox('pssh', version=1,
           <title>Encryption Version 2</title>
           <para>
             This version is defined for the use of the HPKE algorithm as defined in [RFC 9180]. It is used
-            when the certificate contains an EC public key. Using the public key of the certificate and the
+            when the certificate contains an EC or ML-KEM public key. Using the public key of the certificate and the
             algorithms defined in the <literal>HpkeKem</literal>, <literal>HpkeHkdf</literal>, and <literal>HpkeAead</literal> fields,
             the <literal>EncapsulatedSharedSecret</literal> field is derived using the <literal>Base</literal> mode of HPKE.
           </para>
@@ -2562,6 +2573,21 @@ aligned(8) class AsymmetricKeySystemHeaderBox extends FullBox('pssh', version=1,
             The <literal>AdditionalInfo</literal> field of the <literal>AsymmetricEncryption</literal> configuration is to be
             used as the <literal>info</literal> parameter of the HPKE key derivation function. If the field is missing,
             the device shall use an empty string.
+          </para>
+          <para>
+            A device signaling <literal>MLKEMParameterSets</literal> shall support certificates containing an ML-KEM
+            public key of the listed parameter sets, using the algorithms defined in the
+            [ONVIF Security Baseline Specification].
+          </para>
+          <para>
+            The size of an entry cannot be determined if <literal>HpkeKem</literal> is unknown. For backward compatibility
+            a device shall therefore place entries using ML-KEM after all other entries,
+            ordered by ascending <literal>HpkeKem</literal> value. A client encountering an
+            unknown <literal>HpkeKem</literal> should ignore this and all following entries of the box.
+          </para>
+          <para>
+            Note: The symmetric key is protected against attacks by quantum computers only if all certificates
+            configured for the encryption entry contain an ML-KEM public key.
           </para>
           <figure xml:id="_refHpkeEncryptionFigure">
             <title>Encryption (Left) and Decryption (Right) using the HPKE algorithm</title>
@@ -2571,6 +2597,34 @@ aligned(8) class AsymmetricKeySystemHeaderBox extends FullBox('pssh', version=1,
               </imageobject>
             </mediaobject>
           </figure>
+        </section>
+        <section>
+          <title>Example with EC and ML-KEM certificates (Informative)</title>
+          <para>
+            The following example shows the entries of a box for an encryption entry configured with two certificates,
+            one containing an EC public key and one containing an ML-KEM public key. Both entries contain the same
+            symmetric key, encrypted separately for each certificate.
+          </para>
+          <programlisting><![CDATA[
+EncryptedKeyEntryCount = 2
+
+Entry 1: EC certificate
+  CertificateThumbprint    = <thumbprint of the EC certificate>
+  EncryptionVersion        = 2
+  HpkeKem                  = 0x0010  DHKEM(P-256, HKDF-SHA256)
+  EncapsulatedSharedSecret = <65 bytes>
+
+Entry 2: ML-KEM certificate
+  CertificateThumbprint    = <thumbprint of the ML-KEM certificate>
+  EncryptionVersion        = 2
+  HpkeKem                  = 0x0041  ML-KEM-768
+  EncapsulatedSharedSecret = <1088 bytes>
+          ]]></programlisting>
+          <para>
+            A client selects the entry whose <literal>CertificateThumbprint</literal> matches one of its certificates.
+            The fields <literal>EncryptionVersion</literal> and <literal>HpkeKem</literal> of that entry identify the
+            algorithm to be used with the private key of the certificate.
+          </para>
         </section>
       </section>
     </section>
