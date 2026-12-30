@@ -149,6 +149,7 @@ contributing to any artificial intelligence systems.
 				<xs:restriction base="xs:string">
 					<xs:enumeration value="RSA"/>
 					<xs:enumeration value="ECC"/>
+					<xs:enumeration value="ML-DSA"/>
 				</xs:restriction>
 			</xs:simpleType>
 			<!--===============================-->
@@ -827,7 +828,7 @@ contributing to any artificial intelligence systems.
 				</xs:attribute>
 				<xs:attribute name="KeyPairGeneration" type="tt:StringList">
 					<xs:annotation>
-						<xs:documentation>List of supported key algorithm like 'RSA' and 'ECC'. For a full list of definitions see tas:KeyPairAlgorithm.</xs:documentation>
+						<xs:documentation>List of supported key algorithm like 'RSA', 'ECC' and 'ML-DSA'. For a full list of definitions see tas:KeyPairAlgorithm.</xs:documentation>
 					</xs:annotation>
 				</xs:attribute>
 				<xs:attribute name="RSAKeyLengths" type="tas:RSAKeyLengths">
@@ -838,6 +839,11 @@ contributing to any artificial intelligence systems.
 				<xs:attribute name="EllipticCurves" type="tas:EllipticCurves">
 					<xs:annotation>
 						<xs:documentation>Indicates which elliptic curves are supported by the device. Supported curve names can be found in the IANA TLS Supported Groups section, under the Description field.</xs:documentation>
+					</xs:annotation>
+				</xs:attribute>
+				<xs:attribute name="MLDSAParameterSets" type="tt:StringList">
+					<xs:annotation>
+						<xs:documentation>Indicates which ML-DSA parameter sets are supported by the device for private and public key usage, e.g. 'ML-DSA-65 ML-DSA-87'. The names are defined in FIPS 204.</xs:documentation>
 					</xs:annotation>
 				</xs:attribute>
 				<xs:attribute name="PKCS10ExternalCertificationWithRSA" type="xs:boolean">
@@ -939,6 +945,11 @@ contributing to any artificial intelligence systems.
 					<xs:documentation>The capabilities of a TLS server implementation on a device.</xs:documentation>
 				</xs:annotation>
 				<xs:sequence>
+					<xs:element name="TLSSupportedGroups" type="tt:StringList" minOccurs="0">
+						<xs:annotation>
+							<xs:documentation>Space separated list of the key exchange groups supported by the TLS server, covering both elliptic curve groups and hybrid groups using ML-KEM. Each entry shall be a name from the Description field of the <a href="https://www.iana.org/assignments/tls-parameters/tls-parameters.xhtml#tls-parameters-8">IANA TLS Supported Groups</a> registry. Example: 'X25519MLKEM768 secp256r1 secp384r1'. The list does not indicate the supported certificate or signature algorithms. If absent, no information about the supported groups is available.</xs:documentation>
+						</xs:annotation>
+					</xs:element>
 					<xs:any namespace="##any" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>   <!-- first ONVIF then Vendor -->
 				</xs:sequence>
 				<xs:attribute name="TLSServerSupported" type="tas:TLSVersions">
@@ -1122,6 +1133,11 @@ contributing to any artificial intelligence systems.
 						<xs:documentation>Enumerates the supported client authentication methods, see tas:ClientAuthenticationMethod.</xs:documentation>
 					</xs:annotation>
 				</xs:attribute>
+				<xs:attribute name="PrivateKeyJWTAlgorithmsSupported" type="tt:StringList">
+					<xs:annotation>
+						<xs:documentation>Enumerates the JWT signature algorithms supported for the private_key_jwt authentication method, e.g. 'ES256 ML-DSA-65'. The names are defined in RFC 7518 and RFC 9964. If absent, ML-DSA is not supported.</xs:documentation>
+					</xs:annotation>
+				</xs:attribute>
 				<xs:anyAttribute processContents="lax"/>
 			</xs:complexType>
 			<xs:complexType name="MediaSigningCapabilities">
@@ -1136,6 +1152,18 @@ contributing to any artificial intelligence systems.
 				<xs:attribute name="UserMediaSigningKeySupported" type="xs:boolean">
 					<xs:annotation>
 						<xs:documentation>Indicates whether the device supports signing of media using another key than the factory provisioned one.</xs:documentation>
+					</xs:annotation>
+				</xs:attribute>
+				<xs:anyAttribute processContents="lax"/>
+			</xs:complexType>
+			<!--===============================-->
+			<xs:complexType name="JWTCapabilities">
+				<xs:annotation>
+					<xs:documentation>The capabilities for JWT-based client authorization on a device.</xs:documentation>
+				</xs:annotation>
+				<xs:attribute name="SignatureAlgorithmsSupported" type="tt:StringList">
+					<xs:annotation>
+						<xs:documentation>Enumerates the signature algorithms supported for verifying JWTs, e.g. 'RS256 ES256 ML-DSA-65'. The names are defined in RFC 7518 and RFC 9964. If absent, the JWT algorithms of the ONVIF Security Baseline apply.</xs:documentation>
 					</xs:annotation>
 				</xs:attribute>
 				<xs:anyAttribute processContents="lax"/>
@@ -1169,6 +1197,11 @@ contributing to any artificial intelligence systems.
 					<xs:element name="MediaSigning" type="tas:MediaSigningCapabilities" minOccurs="0">
 						<xs:annotation>
 							<xs:documentation>The capabilities of the media signing implementation.</xs:documentation>
+						</xs:annotation>
+					</xs:element>
+					<xs:element name="JWT" type="tas:JWTCapabilities" minOccurs="0">
+						<xs:annotation>
+							<xs:documentation>The capabilities of the JWT-based client authorization implementation.</xs:documentation>
 						</xs:annotation>
 					</xs:element>
 					<xs:any minOccurs="0" maxOccurs="unbounded" namespace="##any" processContents="lax"/>   <!-- first ONVIF then Vendor -->
@@ -1323,6 +1356,39 @@ contributing to any artificial intelligence systems.
 				</xs:complexType>
 			</xs:element>
 			<xs:element name="CreateECCKeyPairResponse">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="KeyID" type="tas:KeyID">
+							<xs:annotation>
+								<xs:documentation>The key ID of the key pair being generated.</xs:documentation>
+							</xs:annotation>
+						</xs:element>
+						<xs:element name="EstimatedCreationTime" type="xs:duration">
+							<xs:annotation>
+								<xs:documentation>Best-effort estimate of how long the key generation will take.</xs:documentation>
+							</xs:annotation>
+						</xs:element>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<!--===============================-->
+			<xs:element name="CreateMLDSAKeyPair">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="ParameterSet" type="xs:string">
+							<xs:annotation>
+								<xs:documentation>The name of the ML-DSA parameter set to be used for generating the key pair as defined in FIPS 204, e.g. ML-DSA-65. Supported values are signaled via the MLDSAParameterSets capability.</xs:documentation>
+							</xs:annotation>
+						</xs:element>
+						<xs:element name="Alias" type="xs:string" minOccurs="0">
+							<xs:annotation>
+								<xs:documentation>The client-defined alias of the key.</xs:documentation>
+							</xs:annotation>
+						</xs:element>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="CreateMLDSAKeyPairResponse">
 				<xs:complexType>
 					<xs:sequence>
 						<xs:element name="KeyID" type="tas:KeyID">
@@ -2652,6 +2718,12 @@ contributing to any artificial intelligence systems.
 	<wsdl:message name="CreateECCKeyPairResponse">
 		<wsdl:part name="parameters" element="tas:CreateECCKeyPairResponse"/>
 	</wsdl:message>
+	<wsdl:message name="CreateMLDSAKeyPairRequest">
+		<wsdl:part name="parameters" element="tas:CreateMLDSAKeyPair"/>
+	</wsdl:message>
+	<wsdl:message name="CreateMLDSAKeyPairResponse">
+		<wsdl:part name="parameters" element="tas:CreateMLDSAKeyPairResponse"/>
+	</wsdl:message>
 	<wsdl:message name="UploadKeyPairInPKCS8Request">
 		<wsdl:part name="parameters" element="tas:UploadKeyPairInPKCS8"/>
 	</wsdl:message>
@@ -3052,6 +3124,22 @@ contributing to any artificial intelligence systems.
 			</wsdl:documentation>
 			<wsdl:input message="tas:CreateECCKeyPairRequest"/>
 			<wsdl:output message="tas:CreateECCKeyPairResponse"/>
+		</wsdl:operation>
+		<wsdl:operation name="CreateMLDSAKeyPair">
+			<wsdl:documentation>
+				This operation triggers the asynchronous generation of an ML-DSA key pair using a particular parameter set as specified in [FIPS 204], with a suitable key generation mechanism on the device.
+				Keys, especially ML-DSA key pairs, are uniquely identified using key IDs.<br/>
+				If the device does not have enough storage capacity for storing the key pair to be created, the maximum number of keys reached fault shall be produced and no key pair shall be generated.
+				Otherwise, the operation generates a keyID for the new key and associates the generating status to it.<br/>
+				Immediately after key generation has started, the device shall return the keyID to the client and continue to generate the key pair.
+				The client may query the device with the GetKeyStatus operation whether the generation has finished.
+				The client may also subscribe to Key Status events to be notified about key status changes.<br/>
+				The device also returns a best-effort estimate of how much time it requires to create the key pair.
+				A client may use this information as an indication how long to wait before querying the device whether key generation is completed.<br/>
+				After the key has been successfully created, the device shall assign it the ok status. If the key generation fails, the device shall assign the key the corrupt status.
+			</wsdl:documentation>
+			<wsdl:input message="tas:CreateMLDSAKeyPairRequest"/>
+			<wsdl:output message="tas:CreateMLDSAKeyPairResponse"/>
 		</wsdl:operation>
 		<wsdl:operation name="UploadKeyPairInPKCS8">
 			<wsdl:documentation>
@@ -3734,6 +3822,15 @@ contributing to any artificial intelligence systems.
 		</wsdl:operation>
 		<wsdl:operation name="CreateECCKeyPair">
 			<soap:operation soapAction="http://www.onvif.org/ver10/advancedsecurity/wsdl/CreateECCKeyPair"/>
+			<wsdl:input>
+				<soap:body use="literal"/>
+			</wsdl:input>
+			<wsdl:output>
+				<soap:body use="literal"/>
+			</wsdl:output>
+		</wsdl:operation>
+		<wsdl:operation name="CreateMLDSAKeyPair">
+			<soap:operation soapAction="http://www.onvif.org/ver10/advancedsecurity/wsdl/CreateMLDSAKeyPair"/>
 			<wsdl:input>
 				<soap:body use="literal"/>
 			</wsdl:input>
