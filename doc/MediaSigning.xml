@@ -108,7 +108,8 @@
         <author>
           <personname>Ottavio Campana</personname>
         </author>
-        <revremark>ONVIF Specification Legal Disclaimer Update.</revremark>
+        <revremark>ONVIF Specification Legal Disclaimer Update. Add optional support for
+          signing with ML-DSA.</revremark>
       </revision>
     </revhistory>
   </info>
@@ -134,6 +135,10 @@
     <para role="reference">&lt;<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://oid-info.com/"/>&gt;</para>
     <para>IETF RFC 6234 - US Secure Hash Algorithms (SHA and SHA-based HMAC and HKDF)</para>
     <para role="reference">&lt;<link xlink:href="http://tools.ietf.org/html/rfc6234" xmlns:xlink="http://www.w3.org/1999/xlink"/>&gt;</para>
+    <para>ONVIF Security Baseline Specification</para>
+    <para role="reference">&lt;<link xlink:href="http://www.onvif.org/specs/srv/security/ONVIF-Security-Baseline-Spec.pdf" xmlns:xlink="http://www.w3.org/1999/xlink"/>&gt;</para>
+    <para>ONVIF Security Service Specification</para>
+    <para role="reference">&lt;<link xlink:href="http://www.onvif.org/specs/srv/security/ONVIF-Security-Service-Spec.pdf" xmlns:xlink="http://www.w3.org/1999/xlink"/>&gt;</para>
     <para>Reference implementation of this specification</para>
     <para role="reference">&lt;<link xlink:href="https://github.com/onvif/media-signing-framework" xmlns:xlink="http://www.w3.org/1999/xlink"/>&gt;</para>
   </chapter>
@@ -1339,6 +1344,33 @@
         </listitem>
       </itemizedlist>
     </section>
+    <section xml:id="section_mldsa">
+      <title>Signing with ML-DSA</title>
+      <para>Support for signing with ML-DSA is optional and signaled by the capability
+        MediaSigningMLDSAParameterSets defined in the ONVIF Security Service Specification. The algorithms are
+        defined in the ONVIF Security Baseline Specification.</para>
+      <para>Both the manufacturer provisioned and the user provisioned signing key may be an ML-DSA
+        key. The two keys may use different algorithms. Note that clients without support for ML-DSA
+        cannot verify signatures generated with an ML-DSA key.</para>
+      <para>If any of the signing keys in use is an ML-DSA key, the following applies:</para>
+      <itemizedlist>
+        <listitem>
+          <para>When signing with ML-DSA the document hash shall be computed with the hash algorithm
+            signaled in the Cryptographic information tag. It shall be used as the message to be signed with ML-DSA
+            using an empty context string. The pre-hashed variant HashML-DSA shall not be
+            used.</para>
+        </listitem>
+        <listitem>
+          <para>For a signature generated with ML-DSA the Cryptographic information tag shall contain
+            the OID of the ML-DSA algorithm.</para>
+        </listitem>
+        <listitem>
+          <para>If the manufacturer provisioned and the user provisioned signing key use different
+            algorithms, the Cryptographic information tag shall be present in every signed SEI and
+            describe the signature of that SEI.</para>
+        </listitem>
+      </itemizedlist>
+    </section>
     <section xml:id="section_y3s_njq_bwb">
       <title>How to add a generated SEI to a video stream in a device</title>
       <para>Without loss of generality, consider three consecutive GOPs each starting with an
@@ -1434,6 +1466,8 @@
             <para>If no SEIs are present the client shall signal NOT SIGNED.</para>
             <para>If none of the above applies the video is not authentic and the client shall
               signal NOT AUTHENTIC.</para>
+            <para>If the client does not support the signing algorithm, it should signal that the
+              video cannot be validated instead of NOT AUTHENTIC.</para>
           </listitem>
         </itemizedlist>
       </para>
